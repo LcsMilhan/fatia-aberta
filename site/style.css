@@ -1,0 +1,249 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#fbfaf8, #17150f);
+  --panel: light-dark(#ffffff, #211e17);
+  --ink: light-dark(#231f18, #f3efe6);
+  --soft: light-dark(#625b4e, #b9b1a1);
+  --line: light-dark(#ddd6c9, #3d382d);
+  --accent: light-dark(#b23c0a, #ff9a5c);
+  --on-accent: light-dark(#ffffff, #26130a);
+  --bad: light-dark(#9d1c1c, #ffaaa0);
+  --bad-ground: light-dark(#fdeeec, #3a1a17);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: o atributo vence qualquer display definido abaixo */
+  display: none !important;
+}
+body {
+  margin: 0 auto;
+  max-width: 44rem;
+  padding: 1.5rem 1rem 3rem;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    1rem / 1.55 system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+h1 {
+  margin: 0.25rem 0 0.5rem;
+  font-size: clamp(1.5rem, 6vw, 2.1rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+h4 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+a {
+  color: var(--accent);
+}
+.brand {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+section {
+  margin-top: 1.25rem;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+.drop {
+  position: relative;
+  padding: 1rem;
+  border: 2px dashed var(--line);
+  border-radius: 0.6rem;
+}
+.drop.over {
+  border-color: var(--accent);
+}
+.drop p {
+  margin: 0.6rem 0 0;
+  color: var(--soft);
+}
+/* O campo continua no teclado e no leitor de tela. Quem aparece é o rótulo. */
+input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+button,
+.button {
+  display: inline-block;
+  min-height: 2.9rem;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.quiet {
+  background: transparent;
+  color: var(--accent);
+}
+button:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--soft);
+  cursor: not-allowed;
+}
+:focus-visible,
+input[type="file"]:focus-visible + .button {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input[type="number"] {
+  width: 7rem;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--soft);
+  border-radius: 0.5rem;
+  background: var(--ground);
+  color: inherit;
+  font: inherit;
+}
+input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+label {
+  font-weight: 600;
+}
+.fields {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.fields > div > label {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.6rem;
+  align-items: center;
+}
+.fields > .check > label {
+  margin: 0;
+  padding: 0.5rem 0;
+}
+.check > p {
+  grid-column: 1 / -1;
+}
+.hint {
+  margin: 0.35rem 0 0;
+  color: var(--soft);
+  font-size: 0.93rem;
+}
+.facts,
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1rem 0 0;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+dt {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.totals {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+.totals dd {
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+.notes {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+.alert {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 4px solid var(--bad);
+  border-radius: 0.3rem;
+  background: var(--bad-ground);
+  color: var(--bad);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+progress {
+  width: 100%;
+  height: 0.8rem;
+  margin-top: 1rem;
+  accent-color: var(--accent);
+}
+#stage,
+#reading {
+  margin: 0.6rem 0 0;
+}
+#reading:empty {
+  margin: 0;
+}
+label[for="text"] {
+  display: block;
+  margin: 1rem 0 0.3rem;
+}
+textarea {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--ground);
+  color: inherit;
+  font:
+    0.9rem / 1.5 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+summary {
+  margin-top: 1rem;
+  padding: 0.4rem 0;
+  cursor: pointer;
+}
+footer {
+  margin-top: 2rem;
+  color: var(--soft);
+  font-size: 0.93rem;
+}
+li {
+  margin: 0.4rem 0;
+}
+footer a {
+  display: inline-block;
+  padding: 0.3rem 0;
+}

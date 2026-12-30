@@ -1,0 +1,25 @@
+# Lido pelo Cloudflare Pages (e pelo Netlify) e pelo servidor local.
+# COOP e COEP liberam as várias linhas de execução do motor.
+# A política de conteúdo só deixa a página falar com o próprio endereço.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/LICENSE
+  Content-Type: text/plain; charset=utf-8
+/NOTICE
+  Content-Type: text/plain; charset=utf-8
+# A pasta leva a versão do motor no nome: um arquivo daqui nunca muda.
+/motor/*
+  Cache-Control: public, max-age=31536000, immutable
+/motor/0.6.0-m1.9/LICENSE
+  Content-Type: text/plain; charset=utf-8
+/motor/0.6.0-m1.9/NOTICE
+  Content-Type: text/plain; charset=utf-8
+/motor/0.6.0-m1.9/SOURCE.md
+  Content-Type: text/plain; charset=utf-8
+/motor/0.6.0-m1.9/THIRD-PARTY-NOTICES.md
+  Content-Type: text/plain; charset=utf-8

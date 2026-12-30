@@ -12,3 +12,5 @@ test-results/
 *.3mf
 *.obj
 *.gcode
+/engine/files/
+.pnpm-store/

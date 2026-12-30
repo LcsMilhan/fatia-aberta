@@ -6,12 +6,18 @@ General Public License, versão 3, publicada pela Free Software Foundation. Ele 
 esperança de ser útil, mas SEM NENHUMA GARANTIA, nem mesmo a garantia implícita de COMERCIALIZAÇÃO
 ou de ADEQUAÇÃO A UM FIM ESPECÍFICO. Veja o texto completo em LICENSE.
 
-Motor de fatiamento (ainda não incluído neste repositório)
+Motor de fatiamento
 
-O cálculo usará o Muon3D Slicer Engine, AGPL-3.0-only, com modificações
+O cálculo usa o Muon3D Slicer Engine 0.6.0-m1.9, AGPL-3.0-only, com modificações
 Copyright (C) 2026 Muon 3D Technologies Limited. Ele deriva do OrcaSlicer, que se baseia no Bambu
 Studio, no PrusaSlicer e no Slic3r, e traz partes do SuperSlicer e do CuraEngine. Os direitos são dos
 respectivos autores.
 
-Quando o motor for distribuído, a versão publicada trará junto o LICENSE, o NOTICE, o SOURCE.md e o
-THIRD-PARTY-NOTICES.md dele, com o endereço do código-fonte exato.
+O motor não fica neste repositório. O tools/get-engine.mjs o baixa da página de versões do projeto, e
+o site montado o distribui sem mudança em motor/0.6.0-m1.9/, com o LICENSE, o NOTICE, o SOURCE.md e o
+THIRD-PARTY-NOTICES.md dele. O SOURCE.md traz o endereço do código-fonte exato.
+
+Perfil de impressão
+
+Os arquivos de site/perfis vêm do OrcaSlicer 2.5.5, AGPL-3.0, com as mudanças descritas no README.md
+de cada pasta.

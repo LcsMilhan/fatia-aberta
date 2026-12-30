@@ -1,0 +1,19 @@
+{
+  "version": "0.6.0-m1.9",
+  "archive": "https://github.com/Muon-3D/muon3d-slicer-engine/releases/download/v0.6.0-m1.9/muon3d-slicer-engine-0.6.0-m1.9.tgz",
+  "sha256": "fa38ea3eb38d27ce1c3491c91b0920bbfe8f7b594c81c7215299149cad551e34",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "SOURCE.md",
+    "THIRD-PARTY-NOTICES.md",
+    "manifest.json",
+    "host.0f3228fe296b95e5.js",
+    "host-service.65ad13df900081e3.js",
+    "host-chunk.2eb1edc7a29e6cf5.js",
+    "engine-mt.mjs",
+    "engine-mt.wasm",
+    "engine-st.mjs",
+    "engine-st.wasm"
+  ]
+}
