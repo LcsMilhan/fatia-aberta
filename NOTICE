@@ -1,0 +1,17 @@
+Fatia Aberta
+Copyright (C) 2026 LcsMilhan
+
+Este programa é software livre: você pode redistribuí-lo e modificá-lo sob os termos da GNU Affero
+General Public License, versão 3, publicada pela Free Software Foundation. Ele é distribuído na
+esperança de ser útil, mas SEM NENHUMA GARANTIA, nem mesmo a garantia implícita de COMERCIALIZAÇÃO
+ou de ADEQUAÇÃO A UM FIM ESPECÍFICO. Veja o texto completo em LICENSE.
+
+Motor de fatiamento (ainda não incluído neste repositório)
+
+O cálculo usará o Muon3D Slicer Engine, AGPL-3.0-only, com modificações
+Copyright (C) 2026 Muon 3D Technologies Limited. Ele deriva do OrcaSlicer, que se baseia no Bambu
+Studio, no PrusaSlicer e no Slic3r, e traz partes do SuperSlicer e do CuraEngine. Os direitos são dos
+respectivos autores.
+
+Quando o motor for distribuído, a versão publicada trará junto o LICENSE, o NOTICE, o SOURCE.md e o
+THIRD-PARTY-NOTICES.md dele, com o endereço do código-fonte exato.
