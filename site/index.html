@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fatia Aberta: tempo e peso de um STL</title>
+    <meta
+      name="description"
+      content="Estime o tempo de impressão e o peso de filamento de um STL no navegador. Gratuita, sem conta e de código aberto."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <p class="brand">Fatia Aberta</p>
+      <h1>Quanto tempo e filamento a sua peça gasta?</h1>
+      <p>
+        Escolha um STL e veja a estimativa. O cálculo roda neste aparelho: o arquivo não é enviado a
+        ninguém.
+      </p>
+    </header>
+    <main>
+      <noscript><p class="alert">Esta página precisa do JavaScript ligado para calcular.</p></noscript>
+      <form id="form" novalidate>
+        <section aria-labelledby="step-file">
+          <h2 id="step-file">1. Modelo</h2>
+          <div class="drop" id="drop">
+            <input
+              type="file"
+              id="file"
+              accept=".stl,model/stl,model/x.stl-binary,model/x.stl-ascii,application/sla,application/vnd.ms-pki.stl,application/octet-stream"
+              aria-describedby="file-hint"
+            />
+            <label for="file" class="button">Escolher arquivo STL</label>
+            <p id="file-hint">Ou arraste o arquivo para cá. As medidas são lidas em milímetros.</p>
+          </div>
+          <p id="reading" role="status"></p>
+          <p id="refused" class="alert" role="alert" hidden></p>
+          <div id="model" hidden>
+            <dl class="facts">
+              <div class="wide"><dt>Arquivo</dt><dd id="name"></dd></div>
+              <div><dt>Largura (X)</dt><dd id="size-x"></dd></div>
+              <div><dt>Profundidade (Y)</dt><dd id="size-y"></dd></div>
+              <div><dt>Altura (Z)</dt><dd id="size-z"></dd></div>
+              <div><dt>Triângulos</dt><dd id="triangles"></dd></div>
+            </dl>
+            <ul id="model-notes" class="notes"></ul>
+          </div>
+        </section>
+        <section aria-labelledby="step-print">
+          <h2 id="step-print">2. Impressão</h2>
+          <dl class="facts">
+            <div><dt>Impressora</dt><dd>Bambu Lab A1</dd></div>
+            <div><dt>Bico</dt><dd>0,4 mm</dd></div>
+            <div><dt>Material</dt><dd>PLA</dd></div>
+            <div><dt>Camada</dt><dd>0,20 mm</dd></div>
+          </dl>
+          <p class="hint">Por enquanto, este é o único perfil conferido. Preenchimento de 15% e 2 paredes.</p>
+          <div class="fields">
+            <div>
+              <label for="copies">Cópias na mesa</label>
+              <input
+                type="number"
+                id="copies"
+                min="1"
+                step="1"
+                value="1"
+                inputmode="numeric"
+                aria-describedby="copies-hint copies-error"
+              />
+              <p id="copies-hint" class="hint"></p>
+              <p id="copies-error" class="alert" role="alert" hidden></p>
+            </div>
+            <div class="check">
+              <input type="checkbox" id="support" aria-describedby="support-hint" />
+              <label for="support">Usar suporte</label>
+              <p id="support-hint" class="hint">
+                Em árvore, nas partes sem apoio. Com suporte, o tempo pode sair até 14% maior que o do
+                fatiador do computador.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section aria-labelledby="step-result">
+          <h2 id="step-result">3. Estimativa</h2>
+          <div class="actions">
+            <button type="submit" id="run" disabled>Calcular</button>
+            <button type="button" id="cancel" class="quiet" hidden>Cancelar</button>
+          </div>
+          <div id="progress" hidden>
+            <progress id="bar" max="100" aria-labelledby="stage"></progress>
+          </div>
+          <p id="stage" role="status">Escolha um modelo para começar.</p>
+          <p id="failed" class="alert" role="alert" hidden></p>
+          <div id="result" hidden>
+            <h3 id="result-title" tabindex="-1">Resultado da mesa</h3>
+            <dl class="totals">
+              <div><dt>Tempo de impressão</dt><dd id="time"></dd></div>
+              <div><dt>Peso de filamento</dt><dd id="weight"></dd></div>
+            </dl>
+            <p id="plate" class="hint"></p>
+            <h4>Avisos</h4>
+            <ul id="warnings" class="notes"></ul>
+            <p class="hint">
+              É uma estimativa, sem impressão de teste. Confira no fatiador que você usa para imprimir.
+            </p>
+            <label for="text">Texto para levar a outro programa</label>
+            <textarea id="text" rows="8" readonly spellcheck="false"></textarea>
+            <div class="actions">
+              <button type="button" id="copy">Copiar texto</button>
+              <span id="copied" role="status"></span>
+            </div>
+            <details>
+              <summary>Detalhes do cálculo</summary>
+              <dl class="facts" id="details"></dl>
+            </details>
+          </div>
+        </section>
+      </form>
+    </main>
+    <footer>
+      <p>
+        Programa livre, sob a AGPL-3.0, sem garantia. O cálculo usa o Muon3D Slicer Engine, derivado do
+        OrcaSlicer. A Fatia Aberta é independente e não tem ligação com os autores deles nem com a
+        Bambu Lab.
+      </p>
+      <p>
+        <a href="/licencas/">Licenças e código-fonte</a>
+      </p>
+    </footer>
+  </body>
+</html>

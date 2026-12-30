@@ -1,0 +1,35 @@
+# Hospedagem
+
+**Nada foi publicado ainda.** Este é o preparo, testado no computador com o simulador do Cloudflare Pages.
+
+O site é uma pasta de arquivos, `dist/`, sem servidor próprio. Serve qualquer hospedagem de arquivos com HTTPS que permita definir cabeçalhos. O `_headers` da pasta funciona no Cloudflare Pages. O GitHub Pages não serve, porque não aceita cabeçalhos próprios.
+
+## O que a hospedagem precisa entregar
+
+| Exigência | Por quê |
+|---|---|
+| HTTPS com certificado válido | O navegador só libera as várias linhas numa página segura. Com certificado inválido, o Chrome também não guarda o motor em cache |
+| `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp` | Liberam as várias linhas do motor. Sem eles a página funciona, só que três a quatro vezes mais devagar nas peças pesadas |
+| `Content-Security-Policy` do `_headers` | Impede a página de falar com outro endereço |
+| Cache de um ano em `/motor/<versão>/` | O motor é baixado uma vez, exceto no Safari ([limite](precisao.md)). A pasta leva a versão no nome, e por isso os arquivos nunca mudam |
+| Revalidação no resto | Uma versão nova da página aparece na visita seguinte |
+| Resposta 404 de verdade | O `404.html` evita que a hospedagem entregue uma página no lugar de um arquivo do motor |
+| Arquivos de até 12 MB, `application/wasm` compactado | O maior arquivo do motor tem 11,7 MB, dentro do limite de 25 MB do Pages. Compactado, o download cai para cerca de 3 MB |
+
+O teste `tests/e2e/hosting.e2e.mjs` serve o `dist/` por HTTPS no simulador e confere os cabeçalhos, o 404 e um cálculo com várias linhas.
+
+## Antes de publicar
+
+1. Envie o commit ao GitHub e rode `node tools/build.mjs --release`. O comando recusa uma versão com mudança não gravada ou não enviada, porque a página precisa apontar para a fonte exata dela. Rode `git fetch` antes, se o envio foi feito em outro computador.
+2. Confira se os três arquivos de código-fonte da página **Licenças e código-fonte** ainda abrem. Quem distribui o motor responde por manter a fonte disponível enquanto o oferecer. O caminho mais seguro é anexar uma cópia deles (320 MB) a uma versão deste repositório no GitHub.
+3. Busque o nome Fatia Aberta no INPI.
+4. Crie o projeto na hospedagem e envie a pasta `dist/`. No Cloudflare Pages: **Workers & Pages → Create → Pages → Direct Upload**. Senha, token e cartão são digitados só por quem é dono da conta.
+
+## Depois de publicar
+
+1. Rode `curl -sI` na página e em `/motor/0.6.0-m1.9/engine-mt.wasm` e compare com a tabela.
+2. Num Android com Chrome, calcule a peça, abra **Detalhes do cálculo** e confira se o modo é **várias linhas**, na tentativa 1. Recarregue e repita dez vezes. Num iPhone, o modo é **uma linha**.
+3. Calcule uma peça pesada, cancele no meio e calcule outra.
+4. Troque de aplicativo e bloqueie a tela durante um cálculo.
+
+Para voltar atrás, republique a pasta anterior ou use o **Rollback** do painel.

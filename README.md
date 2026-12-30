@@ -2,25 +2,63 @@
 
 Estima o tempo de impressão e o peso de filamento de um STL, direto no navegador. Gratuita, sem conta e de código aberto.
 
-**Em construção.** Ainda não há versão para usar.
+**Primeira versão.** Atende à Bambu Lab A1 com bico de 0,4 mm, PLA e camada de 0,20 mm. Ainda não há endereço público: rode no seu computador, como explicado abaixo.
 
-## O que ela vai fazer
+## O que ela faz
 
-1. Abrir um STL e mostrar as medidas.
-2. Escolher impressora, material, cópias e suporte.
-3. Calcular no próprio aparelho, com progresso e botão de cancelar. O modelo não é enviado a nenhum servidor.
-4. Mostrar tempo, peso e avisos, para copiar ou levar a outro programa.
-
-A primeira versão atende à Bambu Lab A1 com bico de 0,4 mm, PLA e camada de 0,20 mm.
+1. Abre um STL, recusa arquivo com defeito e mostra as medidas.
+2. Distribui as cópias na mesa, com ou sem suporte.
+3. Calcula no próprio aparelho, com progresso, botão de cancelar e limite de 60 segundos. O modelo não é enviado a nenhum servidor.
+4. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar.
 
 ## O que ela não faz
 
-- Não envia nada para a impressora nem controla a máquina.
-- Não substitui a conferência no fatiador que você usa para imprimir. O resultado é uma estimativa.
+- Não envia nada para a impressora, não controla a máquina e não entrega G-code.
+- Não gira nem conserta o modelo: a peça é calculada na posição em que foi salva.
+- Não substitui a conferência no fatiador que você usa para imprimir. O resultado é uma estimativa ([o quanto ela se aproxima](docs/precisao.md)).
+
+## Rodar no seu computador
+
+Precisa do [Node.js](https://nodejs.org) 22.18 ou mais novo. A página não tem outras dependências.
+
+```sh
+git clone https://github.com/LcsMilhan/fatia-aberta.git
+cd fatia-aberta
+npm run motor
+npm start
+```
+
+O `npm run motor` baixa o motor (29 MB) da página de versões do projeto dele e só o instala se o SHA-256 conferir. Se você já tem o pacote, use `node tools/get-engine.mjs caminho/do/pacote.tgz`. Depois do `npm start`, abra <http://127.0.0.1:4321>.
+
+## Testar
+
+Os testes usam o [pnpm](https://pnpm.io) e peças fictícias geradas por código.
+
+```sh
+pnpm install
+pnpm exec playwright install chromium firefox webkit
+pnpm check
+```
+
+O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12 casos de referência, as entradas com defeito e o uso pela tela em Chromium, Firefox e WebKit.
+
+## Onde fica cada coisa
+
+| Caminho | Papel |
+|---|---|
+| `site/` | A página, em HTML, CSS e JavaScript servidos como estão aqui, sem empacotador |
+| `site/stl.js`, `plate.js` | Leitura e conferência do STL, e lugar das cópias na mesa |
+| `site/engine.js`, `estimate.js` | Conversa com o motor, início com nova tentativa, limite de tempo e cancelamento |
+| `site/report.js` | Avisos, mensagens de falha e o texto para copiar |
+| `site/perfis/` | Perfil de impressão, com a origem de cada arquivo |
+| `site/_headers` | Cabeçalhos da hospedagem |
+| `engine/engine.json` | Versão do motor, endereço e SHA-256 |
+| `tools/` | Baixa o motor, monta `dist/` e serve no computador |
+| `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md) e [hospedagem](docs/hospedagem.md) |
 
 ## Motor
 
-O cálculo usará o [Muon3D Slicer Engine](https://github.com/Muon-3D/muon3d-slicer-engine), uma versão do OrcaSlicer que roda no navegador. A Fatia Aberta é um projeto independente. Os autores do Muon3D, do OrcaSlicer e dos projetos de que ele deriva não fizeram, revisaram nem endossaram esta ferramenta.
+O cálculo usa o [Muon3D Slicer Engine](https://github.com/Muon-3D/muon3d-slicer-engine) 0.6.0-m1.9, uma versão do OrcaSlicer que roda no navegador. A página distribui os arquivos publicados por eles, sem mudança, junto com a licença, os créditos e o endereço do código-fonte exato. A Fatia Aberta é um projeto independente. Os autores do Muon3D, do OrcaSlicer e dos projetos de que ele deriva não fizeram, revisaram nem endossaram esta ferramenta.
 
 ## Licença
 

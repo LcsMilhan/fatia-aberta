@@ -1,0 +1,30 @@
+# Precisão
+
+Comparação com o OrcaSlicer 2.5.5 de computador, com o mesmo perfil da Bambu Lab A1, em 30/12/2026. **É uma referência digital: nenhuma peça foi impressa.** O tempo inclui os cerca de 375 segundos de preparação da impressora.
+
+| Caso | Peça | OrcaSlicer | Fatia Aberta | Diferença no tempo | Diferença no peso |
+|---|---|--:|--:|--:|--:|
+| C0 | Cubo de controle | 1.179 s e 3,70 g | 1.189 s e 3,70 g | +0,8% | 0,0% |
+| P1 | Chaveiro | 644 s e 2,05 g | 646 s e 2,05 g | +0,3% | 0,0% |
+| P2 | Medalha | 643 s e 2,05 g | 647 s e 2,05 g | +0,6% | −0,1% |
+| C1 | Caixa fina | 2.234 s e 21,60 g | 2.244 s e 21,60 g | +0,5% | 0,0% |
+| C2 | Caixa alta | 8.290 s e 56,41 g | 8.366 s e 56,41 g | +0,9% | 0,0% |
+| F1 | Placa furada | 1.868 s e 12,58 g | 1.891 s e 12,58 g | +1,2% | 0,0% |
+| F2 | Engrenagem | 1.145 s e 4,82 g | 1.167 s e 4,82 g | +1,9% | −0,1% |
+| D1 | Vaso ondulado | 9.340 s e 33,25 g | 9.489 s e 33,25 g | +1,6% | 0,0% |
+| D2 | Relevo | 3.305 s e 18,81 g | 3.451 s e 18,93 g | +4,4% | +0,6% |
+| S1 | Mesa em T, com suporte | 4.332 s e 20,78 g | 4.900 s e 20,82 g | +13,1% | +0,2% |
+| S2 | Cogumelo, com suporte | 5.664 s e 29,30 g | 6.482 s e 29,37 g | +14,4% | +0,2% |
+| M1 | Seis chaveiros | 1.669 s e 11,97 g | 1.678 s e 11,97 g | +0,5% | 0,0% |
+| M2 | Quatro caixinhas | 2.186 s e 17,14 g | 2.185 s e 17,14 g | 0,0% | 0,0% |
+
+Os 12 casos e o cubo de controle são peças fictícias geradas por `tests/cases.mjs`. Os testes exigem estes mesmos valores nos três navegadores.
+
+## Limites conhecidos
+
+- **Peça com suporte sai de 13 a 14% mais demorada.** O caminho é o mesmo do OrcaSlicer. O que muda é a conta do tempo dos arcos, que o OrcaSlicer mudou depois da versão usada pelo motor.
+- **Só este perfil foi conferido.** Outro bico, material ou altura de camada exige medir tudo de novo.
+- **Peça pesada demora.** Num computador de seis núcleos, com várias linhas, o vaso levou 4 s e o relevo, 8 s. Sem elas, 17 s e 25 s.
+- **Safari e iPhone usam uma linha só.** Em 30/12/2026, no WebKit 27.2 do Playwright, 8 de 13 cálculos com várias linhas derrubaram a página. O relatório do macOS aponta o compilador de WebAssembly do próprio WebKit (`JSC::Wasm::CalleeGroup::tryReserveCalleeForInstall`), e a página não tem como se recuperar. Não foi testado no Safari instalado nem num iPhone. Todo navegador de iPhone usa o WebKit, e por isso a regra vale para todos eles.
+- **O Safari baixa o motor a cada visita.** O WebKit não guarda em cache um arquivo de 11 MB, mesmo com o cabeçalho certo. São cerca de 3 MB por visita, já compactados. Chromium e Firefox baixam uma vez só.
+- **Memória.** O modo de várias linhas chegou a 918 MiB num celular. Quando falta memória, a página tenta o modo de uma linha, que usou 307 MiB.

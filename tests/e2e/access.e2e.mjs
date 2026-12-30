@@ -1,0 +1,79 @@
+import { expect, test } from '@playwright/test'
+import { calculate, choose, measured, read, upload } from './page.mjs'
+
+const overflow = (page) =>
+  page.evaluate(() => ({
+    page: document.documentElement.scrollWidth - innerWidth,
+    out: [...document.querySelectorAll('body *')]
+      .filter((e) => {
+        const box = e.getBoundingClientRect()
+        return box.width > 1 && (box.right > innerWidth + 0.5 || box.left < -0.5)
+      })
+      .map((e) => e.id || e.tagName),
+  }))
+
+for (const colorScheme of ['light', 'dark'])
+  test.describe(`a 320 px, tema ${colorScheme}`, () => {
+    test.use({ viewport: { width: 320, height: 640 }, colorScheme })
+    test('nada passa da borda e os alvos de toque têm tamanho', async ({ page }, info) => {
+      await page.goto('/')
+      expect(await overflow(page)).toEqual({ page: 0, out: [] })
+      const file = upload('S1')
+      await page
+        .getByLabel('Escolher arquivo STL')
+        .setInputFiles({ ...file, name: `${'nome-muito-comprido-'.repeat(8)}.stl` })
+      await page.getByLabel('Usar suporte').check()
+      await calculate(page)
+      await read(page)
+      await page.getByText('Detalhes do cálculo').click()
+      expect(await overflow(page)).toEqual({ page: 0, out: [] })
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll('button, summary, .button, input:not([type=file]), footer a')]
+          .filter((e) => e.checkVisibility() && Math.min(e.offsetHeight, e.offsetWidth) < 24)
+          .map((e) => e.id || e.textContent),
+      )
+      expect(small).toEqual([])
+      await page.screenshot({ path: info.outputPath('320.png'), fullPage: true })
+      await page.goto('/licencas/')
+      expect(await overflow(page)).toEqual({ page: 0, out: [] })
+    })
+  })
+
+test('o fluxo inteiro funciona só com o teclado', async ({ page, browserName }) => {
+  // No WebKit do Mac, o Tab só passa por botões com a tecla Option.
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'
+  await page.goto('/')
+  await page.keyboard.press(tab)
+  await expect(page.locator('#file')).toBeFocused()
+  const outlined = await page.locator('.button').evaluate((e) => getComputedStyle(e).outlineStyle)
+  expect(outlined).toBe('solid')
+  const chooser = page.waitForEvent('filechooser')
+  await page.keyboard.press('Space')
+  await (await chooser).setFiles(upload('M2'))
+  await expect(page.locator('#name')).toHaveText('M2.stl')
+  await page.keyboard.press(tab)
+  await expect(page.locator('#copies')).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('4')
+  await page.keyboard.press(tab)
+  await expect(page.locator('#support')).toBeFocused()
+  await page.keyboard.press(tab)
+  await expect(page.locator('#run')).toBeFocused()
+  await page.keyboard.press('Enter')
+  expect((await read(page)).segundos).toBe(String(measured.M2.seconds))
+  // O foco vai ao resultado, e o próximo passo é o texto.
+  await page.keyboard.press(tab)
+  await expect(page.locator('#text')).toBeFocused()
+  await page.keyboard.press(tab)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#copied')).toHaveText(/copi/i)
+})
+
+test('durante o cálculo, o foco fica no Cancelar e volta ao Calcular', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'D2')
+  await calculate(page)
+  await expect(page.locator('#cancel')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#run')).toBeFocused()
+})

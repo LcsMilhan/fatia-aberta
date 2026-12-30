@@ -1,0 +1,232 @@
+import { expect, test } from '@playwright/test'
+import { serve } from '../../tools/serve.mjs'
+import { loft, stl } from '../mesh.mjs'
+import { calculate, choose, detail, measured, read, upload } from './page.mjs'
+
+const box = (x, y, z) => {
+  const at = (h) => [
+    [0, 0, h],
+    [x, 0, h],
+    [x, y, h],
+    [0, y, h],
+  ]
+  return Buffer.from(stl(loft([at(0), at(z)])))
+}
+const send = (page, buffer) =>
+  page
+    .getByLabel('Escolher arquivo STL')
+    .setInputFiles({ name: 'peca.stl', mimeType: 'model/stl', buffer })
+const cancel = (page) => page.getByRole('button', { name: 'Cancelar' })
+
+test('mostra as medidas, os avisos e nunca fala com outro endereço', async ({ page, baseURL }) => {
+  const outside = []
+  page.on('request', (r) => {
+    if (!r.url().startsWith(`${baseURL}/`) && !/^(blob|data):/.test(r.url())) outside.push(r.url())
+    if (r.method() !== 'GET') outside.push(`${r.method()} ${r.url()}`)
+  })
+  const broken = []
+  page.on('console', (m) => m.type() === 'error' && broken.push(m.text()))
+  await page.goto('/')
+  await choose(page, 'C1')
+  await expect(page.locator('#size-x')).toHaveText('90 mm')
+  await expect(page.locator('#size-y')).toHaveText('60 mm')
+  await expect(page.locator('#size-z')).toHaveText('35 mm')
+  await calculate(page)
+  await read(page)
+  await expect(page.locator('#time')).toHaveText('37 min 24 s')
+  await expect(page.locator('#weight')).toHaveText('21,60 g')
+  await expect(page.locator('#warnings')).toContainText('A mesa a 65 °C é quente para PLA')
+  await expect(page.getByRole('heading', { name: 'Resultado da mesa' })).toBeFocused()
+  expect(outside).toEqual([])
+  expect(broken).toEqual([])
+})
+
+test('o texto copiado não leva o nome do arquivo', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium')
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  await choose(page, 'P1')
+  await calculate(page)
+  await read(page)
+  await page.getByRole('button', { name: 'Copiar texto' }).click()
+  await expect(page.locator('#copied')).toHaveText(/copi/i)
+  const text = await page.getByLabel('Texto para levar a outro programa').inputValue()
+  expect(text).not.toContain('P1')
+  if (browserName === 'chromium')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text)
+})
+
+test('avisa que falta suporte', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'S1')
+  await page.getByLabel('Usar suporte').uncheck()
+  await calculate(page)
+  expect((await read(page)).avisos).toContain('falta-suporte')
+  await expect(page.locator('#warnings')).toContainText('Há partes da peça no ar')
+})
+
+test('cancela em menos de 1 s e calcula de novo', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'D2')
+  await calculate(page)
+  await expect(page.locator('#stage')).toHaveText('Fatiando a peça…', { timeout: 30_000 })
+  // Medido dentro da página, do toque até ela mudar.
+  const waited = await page.evaluate(async () => {
+    const stage = document.querySelector('#stage')
+    const began = performance.now()
+    document.querySelector('#cancel').click()
+    while (stage.textContent !== 'Cálculo cancelado.') await new Promise((r) => setTimeout(r, 5))
+    return performance.now() - began
+  })
+  expect(waited).toBeLessThan(1000)
+  await expect(page.locator('#result')).toBeHidden()
+  await choose(page, 'P1')
+  await calculate(page)
+  expect((await read(page)).segundos).toBe(String(measured.P1.seconds))
+})
+
+test('cancela também durante o download do motor', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise((r) => {
+    release = r
+  })
+  const site = await serve({ before: (path) => (path.endsWith('.wasm') ? held : null) })
+  try {
+    await page.goto(site.url)
+    await choose(page, 'P1')
+    await calculate(page)
+    await cancel(page).click()
+    await expect(page.locator('#stage')).toHaveText('Cálculo cancelado.', { timeout: 1000 })
+    release()
+    await calculate(page)
+    expect((await read(page)).segundos).toBe(String(measured.P1.seconds))
+  } finally {
+    release()
+    site.close()
+  }
+})
+
+test('mudar cópias ou suporte apaga o resultado antigo', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'P1')
+  await calculate(page)
+  await read(page)
+  await page.getByLabel('Cópias na mesa').fill('2')
+  await expect(page.locator('#result')).toBeHidden()
+  await calculate(page)
+  expect((await read(page)).copias).toBe('2')
+  expect(await detail(page, 'Início do motor')).toBe('já estava aberto')
+  await page.getByLabel('Usar suporte').check()
+  await expect(page.locator('#result')).toBeHidden()
+})
+
+test('interrompe o cálculo aos 60 s', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  await choose(page, 'D2')
+  await calculate(page)
+  await expect(page.locator('#stage')).toHaveText('Fatiando a peça…', { timeout: 30_000 })
+  await page.clock.runFor(61_000)
+  await expect(page.locator('#failed')).toContainText('passou de 60 segundos')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
+})
+
+test('quando uma linha auxiliar não carrega, tenta de novo e usa o modo de uma linha', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'O WebKit já usa uma linha.')
+  let asked = 0
+  const never = new Promise(() => {})
+  const site = await serve({
+    // Em cada tentativa, o primeiro pedido é do motor, e o segundo, de uma linha auxiliar, que fica
+    // sem resposta.
+    before: (path) => {
+      if (path.endsWith('/manifest.json')) asked = 0
+      return path.endsWith('/engine-mt.mjs') && ++asked === 2 ? never : null
+    },
+    cache: 'no-store',
+  })
+  try {
+    await page.goto(site.url)
+    await choose(page, 'S1')
+    await calculate(page)
+    await expect(page.locator('#stage')).toContainText('Tentativa 2', { timeout: 30_000 })
+    const got = await read(page)
+    expect(got.segundos).toBe(String(measured.S1.seconds))
+    expect(got['gramas por mesa']).toBe(measured.S1.grams.toFixed(2))
+    expect(await detail(page, 'Modo')).toBe('uma linha')
+    expect(await detail(page, 'Início do motor')).toContain('tentativa 3')
+  } finally {
+    site.close()
+  }
+})
+
+test('sem o motor, explica e deixa tentar de novo', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'P1')
+  await page.context().setOffline(true)
+  await calculate(page)
+  await expect(page.locator('#failed')).toContainText('O motor não abriu', { timeout: 30_000 })
+  await page.context().setOffline(false)
+  await calculate(page)
+  expect((await read(page)).segundos).toBe(String(measured.P1.seconds))
+})
+
+test('recusa peça maior que a mesa e cópias que não cabem', async ({ page }) => {
+  await page.goto('/')
+  await send(page, box(300, 20, 5))
+  await expect(page.locator('#refused')).toContainText('300 × 20 × 5 mm e não cabe na mesa')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+  await send(page, box(100, 100, 5))
+  await expect(page.locator('#copies-hint')).toContainText('Cabem até 4')
+  for (const wrong of ['5', '0', '1.5', '']) {
+    await page.getByLabel('Cópias na mesa').fill(wrong)
+    await expect(page.locator('#copies-error')).toContainText('de 1 a 4')
+    await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+  }
+})
+
+test('o arquivo também pode ser arrastado', async ({ page }) => {
+  await page.goto('/')
+  const { buffer } = upload('P1')
+  const data = await page.evaluateHandle(
+    (bytes) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([new Uint8Array(bytes)], 'arrastado.stl'))
+      return transfer
+    },
+    [...buffer],
+  )
+  await page.dispatchEvent('main', 'drop', { dataTransfer: data })
+  await expect(page.locator('#name')).toHaveText('arrastado.stl')
+})
+
+test('na segunda visita, o motor vem do cache do navegador', async ({
+  browserName,
+  playwright,
+}, info) => {
+  test.skip(
+    browserName === 'webkit',
+    'O WebKit não guarda um arquivo de 11 MB. Veja docs/precisao.md.',
+  )
+  const asked = []
+  const site = await serve({ before: (path) => asked.push(path) })
+  // Um perfil em disco, como no uso normal: a janela anônima do Chromium não guarda o motor.
+  const context = await playwright[browserName].launchPersistentContext(info.outputPath('perfil'))
+  try {
+    for (const visit of [1, 2]) {
+      asked.length = 0
+      const page = await context.newPage()
+      await page.goto(site.url)
+      await choose(page, 'P1')
+      await calculate(page)
+      await read(page)
+      await page.close()
+      expect(asked.filter((path) => path.endsWith('.wasm'))).toHaveLength(visit === 1 ? 1 : 0)
+    }
+  } finally {
+    await context.close()
+    site.close()
+  }
+})
