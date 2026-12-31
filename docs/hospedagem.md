@@ -1,6 +1,10 @@
 # Hospedagem
 
-**Nada foi publicado ainda.** Este é o preparo, testado no computador com o simulador do Cloudflare Pages.
+**Em teste desde 30/12/2026** em <https://fatia-aberta.pages.dev>, no Cloudflare Pages, com o commit `f4287ef`.
+
+Conferido no endereço real, em computador: arquivos iguais aos da `dist/`, cabeçalhos, 404, os 12 casos e os negativos no Chromium, no Firefox e no WebKit, e 20 inícios seguidos com várias linhas no Chromium, todos na tentativa 1. Faltam os celulares.
+
+A Cloudflare acrescenta por conta própria o cabeçalho `NEL`: se o acesso à página falhar, o navegador pode avisar a Cloudflare da falha de rede. O aviso não leva o modelo nem o resultado.
 
 O site é uma pasta de arquivos, `dist/`, sem servidor próprio. Serve qualquer hospedagem de arquivos com HTTPS que permita definir cabeçalhos. O `_headers` da pasta funciona no Cloudflare Pages. O GitHub Pages não serve, porque não aceita cabeçalhos próprios.
 
@@ -23,7 +27,7 @@ O teste `tests/e2e/hosting.e2e.mjs` serve o `dist/` por HTTPS no simulador e con
 1. Envie o commit ao GitHub e rode `node tools/build.mjs --release`. O comando recusa uma versão com mudança não gravada ou não enviada, porque a página precisa apontar para a fonte exata dela. Rode `git fetch` antes, se o envio foi feito em outro computador.
 2. Confira se os três arquivos de código-fonte da página **Licenças e código-fonte** ainda abrem. Quem distribui o motor responde por manter a fonte disponível enquanto o oferecer. O caminho mais seguro é anexar uma cópia deles (320 MB) a uma versão deste repositório no GitHub.
 3. Busque o nome Fatia Aberta no INPI.
-4. Crie o projeto na hospedagem e envie a pasta `dist/`. No Cloudflare Pages: **Workers & Pages → Create → Pages → Direct Upload**. Senha, token e cartão são digitados só por quem é dono da conta.
+4. Crie o projeto na hospedagem e envie a pasta `dist/`. No Cloudflare Pages: **Workers & Pages → Create application → Continue to Pages → Drag and drop your files**. A primeira tela oferece um Worker, que publica em `workers.dev`, com o nome da conta no endereço. Senha, token e cartão são digitados só por quem é dono da conta.
 
 ## Depois de publicar
 

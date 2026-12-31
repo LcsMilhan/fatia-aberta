@@ -2,7 +2,7 @@
 
 Estima o tempo de impressão e o peso de filamento de um STL, direto no navegador. Gratuita, sem conta e de código aberto.
 
-**Primeira versão.** Atende à Bambu Lab A1 com bico de 0,4 mm, PLA e camada de 0,20 mm. Ainda não há endereço público: rode no seu computador, como explicado abaixo.
+**Primeira versão.** Atende à Bambu Lab A1 com bico de 0,4 mm, PLA e camada de 0,20 mm. Em teste em <https://fatia-aberta.pages.dev>. Também roda no seu computador, como explicado abaixo.
 
 ## O que ela faz
 
