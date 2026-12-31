@@ -52,9 +52,10 @@ O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12
 | `site/report.js` | Avisos, mensagens de falha e o texto para copiar |
 | `site/perfis/` | Perfil de impressão, com a origem de cada arquivo |
 | `site/_headers` | Cabeçalhos da hospedagem |
+| `arte/` | Originais do símbolo e da imagem de compartilhar. As versões do site saem de `tools/art.mjs` |
 | `engine/engine.json` | Versão do motor, endereço e SHA-256 |
 | `tools/` | Baixa o motor, monta `dist/` e serve no computador |
-| `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md), [hospedagem](docs/hospedagem.md) e [arte que falta](docs/arte.md) |
+| `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md), [hospedagem](docs/hospedagem.md) e [arte](docs/arte.md) |
 
 ## Motor
 
