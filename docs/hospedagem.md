@@ -1,8 +1,8 @@
 # Hospedagem
 
-**Em teste desde 30/12/2026** em <https://fatia-aberta.pages.dev>, no Cloudflare Pages, com o commit `f4287ef`.
+**Em teste desde 30/12/2026** em <https://fatia-aberta.pages.dev>, no Cloudflare Pages, primeiro com o commit `f4287ef`. O commit no ar está em <https://fatia-aberta.pages.dev/versao.json>.
 
-Conferido no endereço real, em computador: arquivos iguais aos da `dist/`, cabeçalhos, 404, os 12 casos e os negativos no Chromium, no Firefox e no WebKit, e 20 inícios seguidos com várias linhas no Chromium, todos na tentativa 1. No Galaxy S23 com Chrome, o roteiro de **Depois de publicar** (itens 2 e 3) foi feito à mão em 30/12/2026, sem problema relatado e sem tempos anotados. Faltam um Android intermediário e um iPhone real.
+Conferido no endereço real com esse commit, em computador: arquivos iguais aos da `dist/`, cabeçalhos, 404, os 12 casos e os negativos no Chromium, no Firefox e no WebKit, e 20 inícios seguidos com várias linhas no Chromium, todos na tentativa 1. No Galaxy S23 com Chrome, o roteiro de **Depois de publicar** (itens 2 e 3) foi feito à mão em 30/12/2026, sem problema relatado e sem tempos anotados. Faltam um Android intermediário e um iPhone real.
 
 A Cloudflare acrescenta por conta própria o cabeçalho `NEL`: se o acesso à página falhar, o navegador pode avisar a Cloudflare da falha de rede. O aviso não leva o modelo nem o resultado.
 
@@ -25,7 +25,7 @@ O teste `tests/e2e/hosting.e2e.mjs` serve o `dist/` por HTTPS no simulador e con
 ## Antes de publicar
 
 1. Envie o commit ao GitHub e rode `node tools/build.mjs --release`. O comando recusa uma versão com mudança não gravada ou não enviada, porque a página precisa apontar para a fonte exata dela. Rode `git fetch` antes, se o envio foi feito em outro computador.
-2. Confira se os três arquivos de código-fonte da página **Licenças e código-fonte** ainda abrem. Quem distribui o motor responde por manter a fonte disponível enquanto o oferecer. O caminho mais seguro é anexar uma cópia deles (320 MB) a uma versão deste repositório no GitHub.
+2. Confira se os três arquivos de código-fonte da página **Licenças e código-fonte** ainda abrem. Quem distribui o motor responde por manter a fonte disponível enquanto o oferecer. Uma [cópia deles](https://github.com/LcsMilhan/fatia-aberta/releases/tag/fonte-motor-0.6.0-m1.9) (320 MB) está anexada a este repositório: mantenha-a enquanto a página distribuir esta versão do motor. Ao trocar de motor, publique antes a cópia da versão nova, em `fonte-motor-<versão>`.
 3. Busque o nome Fatia Aberta no INPI.
 4. Crie o projeto na hospedagem e envie a pasta `dist/`. No Cloudflare Pages: **Workers & Pages → Create application → Continue to Pages → Drag and drop your files**. A primeira tela oferece um Worker, que publica em `workers.dev`, com o nome da conta no endereço. Senha, token e cartão são digitados só por quem é dono da conta.
 

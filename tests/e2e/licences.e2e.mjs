@@ -26,6 +26,10 @@ test('as licenças e a fonte da versão distribuída estão a um clique', async 
   const { source, orca } = manifest
   for (const part of [source.bundle, source.orca, source.thirdParty])
     expect(links).toContain(part.url)
+  // A cópia guardada neste repositório é a da mesma versão.
+  expect(links).toContain(
+    `https://github.com/LcsMilhan/fatia-aberta/releases/tag/fonte-motor-${engine.version}`,
+  )
   expect(links).toContain(`${source.url}/tree/${source.commit}`)
   expect(links).toContain(`${orca.repository}/tree/${orca.commit}`)
 })
