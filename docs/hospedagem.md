@@ -26,7 +26,7 @@ O teste `tests/e2e/hosting.e2e.mjs` serve o `dist/` por HTTPS no simulador e con
 
 1. Envie o commit ao GitHub e rode `node tools/build.mjs --release`. O comando recusa uma versão com mudança não gravada ou não enviada, porque a página precisa apontar para a fonte exata dela. Rode `git fetch` antes, se o envio foi feito em outro computador.
 2. Confira se os três arquivos de código-fonte da página **Licenças e código-fonte** ainda abrem. Quem distribui o motor responde por manter a fonte disponível enquanto o oferecer. Uma [cópia deles](https://github.com/LcsMilhan/fatia-aberta/releases/tag/fonte-motor-0.6.0-m1.9) (320 MB) está anexada a este repositório: mantenha-a enquanto a página distribuir esta versão do motor. Ao trocar de motor, publique antes a cópia da versão nova, em `fonte-motor-<versão>`.
-3. Busque o nome Fatia Aberta no INPI.
+3. Confira o nome no INPI. Na busca de 30/12/2026, com a base de 29/12, não havia marca Fatia Aberta, nem exata nem por radical. A busca não garante o registro, e pedidos novos entram toda semana.
 4. Crie o projeto na hospedagem e envie a pasta `dist/`. No Cloudflare Pages: **Workers & Pages → Create application → Continue to Pages → Drag and drop your files**. A primeira tela oferece um Worker, que publica em `workers.dev`, com o nome da conta no endereço. Senha, token e cartão são digitados só por quem é dono da conta.
 
 ## Depois de publicar

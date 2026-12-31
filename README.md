@@ -54,7 +54,7 @@ O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12
 | `site/_headers` | Cabeçalhos da hospedagem |
 | `engine/engine.json` | Versão do motor, endereço e SHA-256 |
 | `tools/` | Baixa o motor, monta `dist/` e serve no computador |
-| `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md) e [hospedagem](docs/hospedagem.md) |
+| `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md), [hospedagem](docs/hospedagem.md) e [arte que falta](docs/arte.md) |
 
 ## Motor
 
