@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { serve } from '../../tools/serve.mjs'
-import { loft, stl } from '../mesh.mjs'
+import { loft, standing, stl } from '../mesh.mjs'
 import { calculate, choose, detail, measured, read, upload } from './page.mjs'
 
 const box = (x, y, z) => {
@@ -63,6 +63,54 @@ test('avisa que falta suporte', async ({ page }) => {
   await calculate(page)
   expect((await read(page)).avisos).toContain('falta-suporte')
   await expect(page.locator('#warnings')).toContainText('Há partes da peça no ar')
+})
+
+test('a peça salva em pé já vem deitada, e a posição salva continua disponível', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await send(page, Buffer.from(stl(standing())))
+  const flat = page.getByLabel('Apoiar na maior face plana')
+  await expect(flat).toBeChecked()
+  await expect(page.locator('#flat-hint')).toContainText('salva quase sem encostar na mesa')
+  await expect(page.locator('#size-y')).toHaveText('60 mm')
+  await expect(page.locator('#size-z')).toHaveText('3 mm')
+  await expect(page.locator('#copies-hint')).toContainText('Cabem até 12')
+  await calculate(page)
+  const laid = await read(page)
+  await expect(page.locator('#plate')).toContainText('na maior face plana')
+
+  await flat.uncheck()
+  await expect(page.locator('#result')).toBeHidden()
+  await expect(page.locator('#size-z')).toHaveText('60 mm')
+  await calculate(page)
+  await expect(page.locator('#failed')).toContainText('Quase nada da peça encosta na mesa')
+  await expect(page.locator('#failed')).not.toContainText('first layer')
+  // Com suporte, a posição salva também dá para calcular, e gasta mais.
+  await page.getByLabel('Usar suporte').check()
+  await expect(page.locator('#failed')).toBeHidden()
+  await calculate(page)
+  expect(Number((await read(page)).segundos)).toBeGreaterThan(Number(laid.segundos))
+
+  // Uma peça que já está na maior face não mostra a opção, nem herda a escolha anterior.
+  await choose(page, 'P1')
+  await expect(flat).toBeHidden()
+  await expect(page.locator('#model-notes')).toContainText('na posição em que foi salva')
+})
+
+test('com um apoio pequeno, deitar é só uma opção', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'S1')
+  const flat = page.getByLabel('Apoiar na maior face plana')
+  await expect(flat).not.toBeChecked()
+  await expect(page.locator('#flat-hint')).toContainText('sobre um lado menor')
+  const saved = await page.locator('#size-z').textContent()
+  await flat.check()
+  await calculate(page)
+  // De tampo para baixo, a mesa em T não precisa de suporte e sai mais rápido.
+  expect(Number((await read(page)).segundos)).toBeLessThan(measured.S1.seconds)
+  await flat.uncheck()
+  await expect(page.locator('#size-z')).toHaveText(saved)
 })
 
 test('cancela em menos de 1 s e calcula de novo', async ({ page }) => {

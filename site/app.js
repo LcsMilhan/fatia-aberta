@@ -1,6 +1,7 @@
 import { ENGINE, EngineError } from './engine.js'
 import { Cancelled, createEstimator, TimedOut } from './estimate.js'
 import { arrange, BED, fits, maxCopies } from './plate.js'
+import { layDown } from './pose.js'
 import { duration, explain, grams, profileName, readWarnings, summary } from './report.js'
 
 /**
@@ -14,6 +15,8 @@ const file = $('file')
 const copies = $('copies')
 /** @type {HTMLInputElement} */
 const support = $('support')
+/** @type {HTMLInputElement} */
+const flat = $('flat')
 /** @type {HTMLButtonElement} */
 const run = $('run')
 /** @type {HTMLProgressElement} */
@@ -24,6 +27,9 @@ const text = $('text')
 const estimate = createEstimator()
 /** @type {import('./stl.js').Model | null} */
 let model = null
+/** A peça como foi salva e deitada. A segunda só existe quando há uma face melhor e ela cabe. */
+/** @type {{ saved: import('./stl.js').Model, laid: import('./stl.js').Model } | null} */
+let poses = null
 /** @type {Worker | null} */
 let reader = null
 /** @type {AbortController | null} */
@@ -79,26 +85,41 @@ function refresh() {
       : 'Corrija o número de cópias para calcular.'
 }
 
-/** @param {import('./stl.js').Model} read @param {string} name */
-function accept(read, name) {
-  if (!fits(read.size)) {
+/** Mostra as medidas da peça na posição escolhida. @param {import('./stl.js').Model} chosen */
+function pose(chosen) {
+  model = chosen
+  for (const [i, axis] of ['x', 'y', 'z'].entries())
+    $(`size-${axis}`).textContent = `${number(chosen.size[i], 2)} mm`
+}
+
+/** @param {import('./stl.js').Model} saved @param {import('./pose.js').Flat | null} found @param {string} name */
+function accept(saved, found, name) {
+  if (!fits(saved.size)) {
     say(
       'refused',
-      `A peça mede ${read.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. Gire ou divida o modelo e exporte de novo.`,
+      `A peça mede ${saved.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. Gire ou divida o modelo e exporte de novo.`,
     )
     return
   }
-  model = read
+  const laid = found && layDown(saved, found.down)
+  poses = laid && fits(laid.size) ? { saved, laid } : null
+  // Sem apoio, o motor recusaria a posição salva: a página já começa com a peça deitada.
+  flat.checked = !!poses && !!found?.loose
+  pose(poses && flat.checked ? poses.laid : saved)
+  $('pose').hidden = !poses
+  $('flat-hint').textContent = found?.loose
+    ? 'A peça foi salva quase sem encostar na mesa. Desmarque para calcular como ela foi salva, com suporte.'
+    : 'A peça foi salva sobre um lado menor. Confira em que posição você vai imprimir: ela muda o tempo e o peso.'
   $('name').textContent = name
-  for (const [i, axis] of ['x', 'y', 'z'].entries())
-    $(`size-${axis}`).textContent = `${number(read.size[i], 2)} mm`
-  $('triangles').textContent = number(read.triangles)
-  const notes = ['A peça é calculada na posição em que foi salva, com a base encostada na mesa.']
-  if (!read.closed)
+  $('triangles').textContent = number(saved.triangles)
+  const notes = poses
+    ? []
+    : ['A peça é calculada na posição em que foi salva, com a base encostada na mesa.']
+  if (!saved.closed)
     notes.push(
       'A malha tem furos ou faces invertidas. O motor tenta corrigir, mas o tempo e o peso podem sair errados.',
     )
-  if (Math.max(...read.size) < 3)
+  if (Math.max(...saved.size) < 3)
     notes.push('A peça é muito pequena. Confira se o modelo foi exportado em milímetros.')
   fill($('model-notes'), notes)
   $('model').hidden = false
@@ -109,6 +130,7 @@ function open(chosen) {
   reader?.terminate()
   forget()
   model = null
+  poses = null
   $('model').hidden = true
   say('refused')
   $('copies-hint').textContent = ''
@@ -117,12 +139,14 @@ function open(chosen) {
   refresh()
   const worker = new Worker(new URL('./stl-worker.js', import.meta.url), { type: 'module' })
   reader = worker
-  const done = (/** @type {{ model?: import('./stl.js').Model, refused?: string }} */ read) => {
+  const done = (
+    /** @type {{ model?: import('./stl.js').Model, flat?: import('./pose.js').Flat | null, refused?: string }} */ read,
+  ) => {
     worker.terminate()
     if (reader !== worker) return
     reader = null
     $('reading').textContent = ''
-    if (read.model) accept(read.model, chosen.name)
+    if (read.model) accept(read.model, read.flat ?? null, chosen.name)
     else say('refused', read.refused)
     refresh()
   }
@@ -161,7 +185,7 @@ function present(estimate) {
   $('time').textContent = duration(estimate.seconds)
   $('weight').textContent = grams(estimate.grams)
   $('plate').textContent =
-    `${estimate.copies === 1 ? 'Uma peça' : `${number(estimate.copies)} peças`} na mesa${estimate.support ? ', com suporte incluído no peso' : ''}. O tempo inclui cerca de 6 minutos de preparação da impressora.`
+    `${estimate.copies === 1 ? 'Uma peça' : `${number(estimate.copies)} peças`} na mesa${estimate.support ? ', com suporte incluído no peso' : ''}${flat.checked ? ', na maior face plana' : ''}. O tempo inclui cerca de 6 minutos de preparação da impressora.`
   const warnings = readWarnings(estimate.warnings).map((w) => w.text)
   fill($('warnings'), warnings.length ? warnings : ['Nenhum aviso.'])
   text.value = summary(estimate)
@@ -236,6 +260,12 @@ file.addEventListener('change', () => {
   // Limpar permite escolher o mesmo arquivo de novo, depois de corrigido.
   file.value = ''
   if (chosen) open(chosen)
+})
+flat.addEventListener('input', () => {
+  if (!poses) return
+  forget()
+  pose(flat.checked ? poses.laid : poses.saved)
+  refresh()
 })
 for (const field of [copies, support])
   field.addEventListener('input', () => {

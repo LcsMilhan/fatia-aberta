@@ -36,10 +36,20 @@ test('um aviso desconhecido aparece com o texto original', () => {
   assert.match(readWarnings([{ kind: 'novo', message: 'Look out' }])[0].text, /inglês: Look out/)
 })
 
+test('o aviso sobre filmar a impressão não aparece, porque não muda a estimativa', () => {
+  const kind = 'not_support_traditional_timelapse'
+  assert.deepEqual(readWarnings([{ kind, message: 'Enabling traditional timelapse' }]), [])
+})
+
 test('cada recusa do motor tem uma orientação', () => {
   assert.match(explain(new EngineError('', -50)), /fora da área/)
   assert.match(explain(new EngineError('', -101)), /perto demais/)
   assert.match(explain(new EngineError('', 2)), /memória/)
+  const empty =
+    "One object has an empty first layer and can't be printed. Please Cut the bottom or enable supports."
+  assert.match(explain(new EngineError(empty, -100)), /Quase nada da peça encosta na mesa/)
+  assert.doesNotMatch(explain(new EngineError(empty, -100)), /layer|código/)
+  assert.match(explain(new EngineError('Outra coisa', -100)), /-100.*Outra coisa/)
   assert.match(explain(new EngineError('odd', -999)), /-999.*odd/)
 })
 

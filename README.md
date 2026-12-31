@@ -7,14 +7,15 @@ Estima o tempo de impressão e o peso de filamento de um STL, direto no navegado
 ## O que ela faz
 
 1. Abre um STL, recusa arquivo com defeito e mostra as medidas.
-2. Distribui as cópias na mesa, com ou sem suporte.
-3. Calcula no próprio aparelho, com progresso, botão de cancelar e limite de 60 segundos. O modelo não é enviado a nenhum servidor.
-4. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar.
+2. Reconhece a peça salva sem apoio na mesa e a deita na maior face plana. Você pode voltar à posição salva.
+3. Distribui as cópias na mesa, com ou sem suporte.
+4. Calcula no próprio aparelho, com progresso, botão de cancelar e limite de 60 segundos. O modelo não é enviado a nenhum servidor.
+5. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar.
 
 ## O que ela não faz
 
 - Não envia nada para a impressora, não controla a máquina e não entrega G-code.
-- Não gira nem conserta o modelo: a peça é calculada na posição em que foi salva.
+- Não gira o modelo livremente nem o conserta: as posições são a salva e a deitada na maior face plana.
 - Não substitui a conferência no fatiador que você usa para imprimir. O resultado é uma estimativa ([o quanto ela se aproxima](docs/precisao.md)).
 
 ## Rodar no seu computador
@@ -48,6 +49,7 @@ O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12
 |---|---|
 | `site/` | A página, em HTML, CSS e JavaScript servidos como estão aqui, sem empacotador |
 | `site/stl.js`, `plate.js` | Leitura e conferência do STL, e lugar das cópias na mesa |
+| `site/pose.js` | Procura da maior face plana e giro da peça para ela |
 | `site/engine.js`, `estimate.js` | Conversa com o motor, início com nova tentativa, limite de tempo e cancelamento |
 | `site/report.js` | Avisos, mensagens de falha e o texto para copiar |
 | `site/perfis/` | Perfil de impressão, com a origem de cada arquivo |

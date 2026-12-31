@@ -70,6 +70,47 @@ export function move(mesh, x, y) {
   return mesh.map((n, i) => (i % 3 === 0 ? n + x : i % 3 === 1 ? n + y : n))
 }
 
+/** Placa de 3 mm salva em pé, como sai de um programa com Y para cima: só uma quina toca a mesa. */
+export function standing() {
+  const flat = prism(
+    [
+      [
+        [0, 0],
+        [40, 45],
+        [0, 60],
+      ],
+      [
+        [0, 0],
+        [0, 60],
+        [-40, 45],
+      ],
+    ],
+    3,
+  )
+  return flat.map((_, i) => [flat[i], -flat[i + 1], flat[i - 1]][i % 3])
+}
+/** Lâmina de 60 mm em pé, com a largura dada, e uma aba larga em cima dela. */
+export function blade(width) {
+  const box = (y, z) => [
+    [-30, -y / 2, z],
+    [30, -y / 2, z],
+    [30, y / 2, z],
+    [-30, y / 2, z],
+  ]
+  return loft([box(width, 0), box(width, 5), box(10, 5), box(10, 8)])
+}
+/** A malha girada em torno de X e depois de Y, em radianos. */
+export function tilt(mesh, a, b) {
+  const out = new Float32Array(mesh.length)
+  for (let i = 0; i < mesh.length; i += 3) {
+    const [x, y, z] = mesh.subarray(i, i + 3)
+    const v = y * Math.cos(a) - z * Math.sin(a),
+      w = y * Math.sin(a) + z * Math.cos(a)
+    out.set([x * Math.cos(b) + w * Math.sin(b), v, w * Math.cos(b) - x * Math.sin(b)], i)
+  }
+  return out
+}
+
 /** O que a malha tem de fato, já em precisão simples, como no STL. */
 export function inspect(mesh) {
   const min = [Infinity, Infinity, Infinity],

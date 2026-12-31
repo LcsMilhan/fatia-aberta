@@ -150,6 +150,12 @@ label {
   margin: 0;
   padding: 0.5rem 0;
 }
+.check[hidden] {
+  display: none;
+}
+#pose {
+  margin-top: 0.75rem;
+}
 .check > p {
   grid-column: 1 / -1;
 }

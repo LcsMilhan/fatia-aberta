@@ -29,6 +29,9 @@ const known = {
   },
 }
 
+/** Trata do vídeo da impressão, e não da peça, do tempo nem do peso. */
+const ignored = 'not_support_traditional_timelapse'
+
 const slug = (/** @type {string} */ kind) =>
   kind
     .toLowerCase()
@@ -39,6 +42,7 @@ const slug = (/** @type {string} */ kind) =>
 export function readWarnings(warnings) {
   const out = new Map()
   for (const { kind, message } of warnings) {
+    if (kind === ignored) continue
     const read = known[kind] ?? {
       code: slug(kind) || 'outro',
       text: `Aviso do motor, em inglês: ${message}`,
@@ -56,6 +60,9 @@ export function explain(error) {
     return 'O motor não abriu. Confira a internet e tente de novo. O primeiro uso baixa cerca de 3 MB.'
   if (!(error instanceof EngineError))
     return 'O cálculo falhou por um motivo que a página não conhece. Recarregue e tente de novo.'
+  // O código -100 serve para várias recusas: esta só se reconhece pelo texto.
+  if (/empty first layer/i.test(error.message))
+    return 'Quase nada da peça encosta na mesa, e a primeira camada ficou vazia. Marque “Apoiar na maior face plana”, se a opção aparecer, ou “Usar suporte”. Se não resolver, gire o modelo e exporte de novo.'
   switch (error.code) {
     case OUT_OF_MEMORY:
       return 'Faltou memória neste aparelho. Feche outras abas e tente com menos cópias, ou use um computador.'
