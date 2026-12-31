@@ -2,7 +2,7 @@
 
 **Em teste desde 30/12/2026** em <https://fatia-aberta.pages.dev>, no Cloudflare Pages, com o commit `f4287ef`.
 
-Conferido no endereço real, em computador: arquivos iguais aos da `dist/`, cabeçalhos, 404, os 12 casos e os negativos no Chromium, no Firefox e no WebKit, e 20 inícios seguidos com várias linhas no Chromium, todos na tentativa 1. Faltam os celulares.
+Conferido no endereço real, em computador: arquivos iguais aos da `dist/`, cabeçalhos, 404, os 12 casos e os negativos no Chromium, no Firefox e no WebKit, e 20 inícios seguidos com várias linhas no Chromium, todos na tentativa 1. No Galaxy S23 com Chrome, o roteiro de **Depois de publicar** (itens 2 e 3) foi feito à mão em 30/12/2026, sem problema relatado e sem tempos anotados. Faltam um Android intermediário e um iPhone real.
 
 A Cloudflare acrescenta por conta própria o cabeçalho `NEL`: se o acesso à página falhar, o navegador pode avisar a Cloudflare da falha de rede. O aviso não leva o modelo nem o resultado.
 
