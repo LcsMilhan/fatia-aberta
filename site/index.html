@@ -64,11 +64,56 @@
               <div><dt>Triângulos</dt><dd id="triangles"></dd></div>
             </dl>
             <ul id="model-notes" class="notes"></ul>
-            <div id="pose" class="check" hidden>
-              <input type="checkbox" id="flat" aria-describedby="flat-hint" />
-              <label for="flat">Apoiar na maior face plana</label>
-              <p id="flat-hint" class="hint"></p>
+            <h3>Posição e tamanho</h3>
+            <p id="flat-hint" class="hint"></p>
+            <canvas id="view" width="720" height="460" role="img"></canvas>
+            <div class="camera">
+              <label for="camera">Desenho</label>
+              <select id="camera" aria-describedby="camera-hint">
+                <option value="mesa">Mesa inteira</option>
+                <option value="cima">De cima</option>
+                <option value="perto">De perto</option>
+              </select>
+              <p id="camera-hint" class="hint">Muda só o que você vê, e não a peça.</p>
             </div>
+            <div class="fields">
+              <div>
+                <label for="face">Lado apoiado na mesa</label>
+                <select id="face"></select>
+              </div>
+              <div>
+                <label for="step">Girar</label>
+                <div class="turns">
+                  <select id="step">
+                    <option value="90">90°</option>
+                    <option value="45">45°</option>
+                    <option value="15">15°</option>
+                  </select>
+                  <button type="button" class="quiet" data-turn="x" aria-label="Girar para trás, em X">Em X</button>
+                  <button type="button" class="quiet" data-turn="y" aria-label="Girar para o lado, em Y">Em Y</button>
+                  <button type="button" class="quiet" data-turn="z" aria-label="Girar sobre a mesa, em Z">Em Z</button>
+                </div>
+              </div>
+              <div>
+                <label for="percent">Tamanho (%)</label>
+                <input
+                  type="number"
+                  id="percent"
+                  min="0.1"
+                  step="any"
+                  value="100"
+                  inputmode="decimal"
+                  aria-describedby="percent-hint percent-error"
+                />
+                <p id="percent-hint" class="hint">100% é o tamanho do arquivo.</p>
+                <p id="percent-error" class="alert" role="alert" hidden></p>
+              </div>
+              <div>
+                <button type="button" class="quiet" id="undo" disabled>Desfazer</button>
+              </div>
+            </div>
+            <p class="hint">A peça fica sempre encostada na mesa, e o conjunto, no centro dela.</p>
+            <p id="unfit" class="alert" role="alert" hidden></p>
             <div id="scale" class="check" hidden>
               <input type="checkbox" id="real" aria-describedby="real-hint" />
               <label for="real">A peça tem mesmo este tamanho</label>

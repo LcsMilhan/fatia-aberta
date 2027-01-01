@@ -1,12 +1,15 @@
-// Acha a maior face plana em que a peça para na mesa e deita a peça nela.
+// A posição e o tamanho da peça: as faces em que ela para na mesa, o giro e a escala.
 
 /** @typedef {[number, number, number]} Vector */
-/** @typedef {{ down: Vector, loose: boolean }} Flat `down` aponta para a mesa. `loose`: a posição salva não tem apoio. */
+/** @typedef {{ down: Vector, area: number }} Face `down` aponta para a mesa. A área do apoio é em mm². */
+/** @typedef {{ faces: Face[], better: boolean, loose: boolean }} Faces Da maior para a menor, sem a salva. `better`: a primeira apoia bem mais que a posição salva. `loose`: a salva quase não encosta na mesa. */
 
 /** Distância do plano da mesa em que uma face ainda conta como apoiada, em mm. */
 const TOUCH = 0.05
 /** Direções examinadas a fundo, das que somam mais área. */
 const CANDIDATES = 24
+/** Faces oferecidas, para a lista caber na tela. */
+const OFFERED = 6
 /** Largura média do apoio abaixo da qual a primeira camada sai vazia no motor, em mm. Veja docs/precisao.md. */
 const FOOTING = 0.55
 /** Um apoio com mais faces que isto é grande, e somar o contorno dele custaria memória. */
@@ -74,17 +77,17 @@ function tooThin(positions, { faces, area }) {
 }
 
 /**
- * A maior face plana, se for bem maior que o apoio da posição salva. Nula quando não há ganho.
- * @param {Pick<import('./stl.js').Model, 'positions'>} model @returns {Flat | null}
+ * As faces planas em que a peça para na mesa.
+ * @param {Pick<import('./stl.js').Model, 'positions'>} model @returns {Faces}
  */
-export function findFlat({ positions }) {
-  const faces = positions.length / 9
-  const areas = new Float64Array(faces)
+export function findFaces({ positions }) {
+  const count = positions.length / 9
+  const areas = new Float64Array(count)
   /** Direções parecidas somadas: a área delas e a maior face, que dá a direção exata. */
   /** @type {Map<number, { area: number, largest: number, face: number }>} */
   const groups = new Map()
   let total = 0
-  for (let f = 0, i = 0; f < faces; f++, i += 9) {
+  for (let f = 0, i = 0; f < count; f++, i += 9) {
     const [x, y, z] = cross(positions, i)
     const length = Math.hypot(x, y, z)
     if (!length) continue
@@ -106,35 +109,84 @@ export function findFlat({ positions }) {
     }
   }
   const saved = contact(positions, areas, [0, 0, -1])
-  let best = { area: 0, down: /** @type {Vector} */ ([0, 0, -1]) }
+  /** @type {(Face & { thin: boolean })[]} */
+  const found = []
   const ranked = [...groups.values()].sort((a, b) => b.area - a.area).slice(0, CANDIDATES)
   for (const { area, face } of ranked) {
-    // Um grupo menor que o melhor apoio não tem como superá-lo.
-    if (area < best.area) break
+    // As facetas de uma bola também são planas, mas a peça não para nelas.
+    if (area < total * 0.01) break
     const down = normal(positions, face)
     for (const sign of [1, -1]) {
       const side = /** @type {Vector} */ (down.map((n) => n * sign))
-      const { area: touching } = contact(positions, areas, side)
-      if (touching > best.area) best = { area: touching, down: side }
+      const footing = contact(positions, areas, side)
+      if (footing.area < total * 0.01 || side[2] < -0.9999) continue
+      found.push({ down: side, area: footing.area, thin: tooThin(positions, footing) })
     }
   }
-  // As facetas de uma bola também são planas, mas a peça não para nelas.
-  if (best.area < total * 0.01 || best.area < saved.area * 1.5) return null
-  return { down: best.down, loose: tooThin(positions, saved) }
+  found.sort((a, b) => b.area - a.area)
+  const better = found.length > 0 && found[0].area >= saved.area * 1.5
+  return {
+    faces: found
+      .filter(({ thin }, i) => !thin || (better && i === 0))
+      .slice(0, OFFERED)
+      .map(({ down, area }) => ({ down, area })),
+    better,
+    loose: better && tooThin(positions, saved),
+  }
+}
+
+/** @typedef {number[]} Turn Matriz de giro 3 × 3, por linhas. */
+/** A posição do arquivo. @type {Turn} */
+export const SAVED = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+
+/** Um quarto de volta precisa ser exato: um resto de 1e-17 mudaria as medidas. @param {number} n */
+const snap = (n) => (Math.abs(n - Math.round(n)) < 1e-12 ? Math.round(n) + 0 : n)
+
+/** O giro mais curto que leva `down` até a mesa. @param {Vector} down @returns {Turn} */
+export function facing([x, y, z]) {
+  const c = -z
+  // O sentido oposto não tem um só: meia volta em X.
+  if (c <= -0.999999) return [1, 0, 0, 0, -1, 0, 0, 0, -1]
+  const k = 1 / (1 + c)
+  return [1 - x * x * k, -x * y * k, x, -x * y * k, 1 - y * y * k, y, -x, -y, c]
+}
+
+/** Mais um giro, em graus, em torno de um eixo da mesa. @param {Turn} turn @param {'x' | 'y' | 'z'} axis @param {number} degrees @returns {Turn} */
+export function turned(turn, axis, degrees) {
+  const angle = (degrees * Math.PI) / 180
+  const [c, s] = [snap(Math.cos(angle)), snap(Math.sin(angle))]
+  const by = {
+    x: [1, 0, 0, 0, c, -s, 0, s, c],
+    y: [c, 0, s, 0, 1, 0, -s, 0, c],
+    z: [c, -s, 0, s, c, 0, 0, 0, 1],
+  }[axis]
+  return turn.map((_, i) => {
+    const [row, column] = [i - (i % 3), i % 3]
+    return snap(
+      by[row] * turn[column] + by[row + 1] * turn[column + 3] + by[row + 2] * turn[column + 6],
+    )
+  })
+}
+
+/** @param {Turn} a @param {Turn} b */
+export const sameTurn = (a, b) => a.every((n, i) => Math.abs(n - b[i]) < 1e-6)
+
+/** Os giros em X, depois Y e depois Z, em graus, que levam do arquivo à posição. @param {Turn} turn */
+export function angles(turn) {
+  const flat = Math.abs(turn[6]) > 0.999999
+  const x = flat ? Math.atan2(-turn[5], turn[4]) : Math.atan2(turn[7], turn[8])
+  const y = Math.asin(Math.max(-1, Math.min(1, -turn[6])))
+  const z = flat ? 0 : Math.atan2(turn[3], turn[0])
+  return [x, y, z].map((n) => Math.round((n * 1800) / Math.PI) / 10 + 0)
 }
 
 /**
- * A peça girada até `down` apontar para a mesa, com as medidas novas.
+ * A peça girada e no tamanho pedido, com as medidas novas. A malha do arquivo não muda.
  * @template {import('./stl.js').Mesh} T
- * @param {T} model @param {Vector} down @returns {T}
+ * @param {T} model @param {Turn} turn @param {number} [scale] @returns {T}
  */
-export function layDown(model, [x, y, z]) {
-  // Giro mais curto de `down` até (0, 0, −1). O sentido oposto não tem um só: meia volta em X.
-  const c = -z
-  const k = c > -0.999999 ? 1 / (1 + c) : 0
-  const turn = k
-    ? [1 - x * x * k, -x * y * k, x, -x * y * k, 1 - y * y * k, y, -x, -y, c]
-    : [1, 0, 0, 0, -1, 0, 0, 0, -1]
+export function transform(model, turn, scale = 1) {
+  if (scale === 1 && sameTurn(turn, SAVED)) return model
   const positions = new Float32Array(model.positions.length)
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]
@@ -144,7 +196,7 @@ export function layDown(model, [x, y, z]) {
         turn[r * 3] * model.positions[i] +
         turn[r * 3 + 1] * model.positions[i + 1] +
         turn[r * 3 + 2] * model.positions[i + 2]
-      positions[i + r] = n
+      positions[i + r] = n * scale
       if (positions[i + r] < min[r]) min[r] = positions[i + r]
       if (positions[i + r] > max[r]) max[r] = positions[i + r]
     }

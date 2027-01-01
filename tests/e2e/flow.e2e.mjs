@@ -71,8 +71,8 @@ test('a peça salva em pé já vem deitada, e a posição salva continua dispon�
 }) => {
   await page.goto('/')
   await send(page, Buffer.from(stl(standing())))
-  const flat = page.getByLabel('Apoiar na maior face plana')
-  await expect(flat).toBeChecked()
+  const face = page.getByLabel('Lado apoiado na mesa')
+  await expect(face.locator(':checked')).toContainText('Maior face plana')
   await expect(page.locator('#flat-hint')).toContainText('salva quase sem encostar na mesa')
   await expect(page.locator('#size-y')).toHaveText('60 mm')
   await expect(page.locator('#size-z')).toHaveText('3 mm')
@@ -82,7 +82,7 @@ test('a peça salva em pé já vem deitada, e a posição salva continua dispon�
   expect([laid.medidas, laid.posicao]).toEqual(['80.00 x 60.00 x 3.00', 'maior-face'])
   await expect(page.locator('#plate')).toContainText('na maior face plana')
 
-  await flat.uncheck()
+  await face.selectOption('Como foi salva')
   await expect(page.locator('#result')).toBeHidden()
   await expect(page.locator('#size-z')).toHaveText('60 mm')
   await calculate(page)
@@ -94,24 +94,24 @@ test('a peça salva em pé já vem deitada, e a posição salva continua dispon�
   await calculate(page)
   expect(Number((await read(page)).segundos)).toBeGreaterThan(Number(laid.segundos))
 
-  // Uma peça que já está na maior face não mostra a opção, nem herda a escolha anterior.
+  // Outra peça começa do zero, sem herdar a posição anterior.
   await choose(page, 'P1')
-  await expect(flat).toBeHidden()
-  await expect(page.locator('#model-notes')).toContainText('na posição em que foi salva')
+  await expect(face).toHaveValue('salva')
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toBeDisabled()
 })
 
 test('com um apoio pequeno, deitar é só uma opção', async ({ page }) => {
   await page.goto('/')
   await choose(page, 'S1')
-  const flat = page.getByLabel('Apoiar na maior face plana')
-  await expect(flat).not.toBeChecked()
+  const face = page.getByLabel('Lado apoiado na mesa')
+  await expect(face).toHaveValue('salva')
   await expect(page.locator('#flat-hint')).toContainText('sobre um lado menor')
   const saved = await page.locator('#size-z').textContent()
-  await flat.check()
+  await face.selectOption('0')
   await calculate(page)
   // De tampo para baixo, a mesa em T não precisa de suporte e sai mais rápido.
   expect(Number((await read(page)).segundos)).toBeLessThan(measured.S1.seconds)
-  await flat.uncheck()
+  await page.getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('#size-z')).toHaveText(saved)
 })
 
@@ -213,7 +213,8 @@ test('uma peça pequena demais pede confirmação do tamanho antes de calcular',
   await expect(real).toBeHidden()
   await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
   await send(page, box(2540, 500, 50))
-  await expect(page.locator('#refused')).toContainText('exportado em milímetros')
+  await expect(page.locator('#unfit')).toContainText('exportado em milímetros')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
 })
 
 test('diz o tamanho do primeiro download antes de calcular', async ({ page }) => {
@@ -307,8 +308,15 @@ test('sem o motor, explica e deixa tentar de novo', async ({ page }) => {
 test('recusa peça maior que a mesa e cópias que não cabem', async ({ page }) => {
   await page.goto('/')
   await send(page, box(300, 20, 5))
-  await expect(page.locator('#refused')).toContainText('300 × 20 × 5 mm e não cabe na mesa')
+  await expect(page.locator('#unfit')).toContainText('300 × 20 × 5 mm e não cabe na mesa')
+  await expect(page.locator('#stage')).toContainText('Gire a peça ou mude o tamanho')
   await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+  // Na diagonal, ela cabe.
+  await page.getByLabel('Girar', { exact: true }).selectOption('45')
+  await page.getByRole('button', { name: 'Girar sobre a mesa' }).click()
+  await expect(page.locator('#unfit')).toBeHidden()
+  await expect(page.locator('#size-x')).toHaveText('226,27 mm')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
   await send(page, box(100, 100, 5))
   await expect(page.locator('#copies-hint')).toContainText('Cabem até 4')
   for (const wrong of ['5', '0', '1.5', '']) {
@@ -316,6 +324,105 @@ test('recusa peça maior que a mesa e cópias que não cabem', async ({ page }) 
     await expect(page.locator('#copies-error')).toContainText('de 1 a 4')
     await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
   }
+})
+
+test('girar, mudar o tamanho e desfazer chegam ao cálculo e ao texto copiado', async ({ page }) => {
+  await page.goto('/')
+  await send(page, box(40, 30, 10))
+  const undo = page.getByRole('button', { name: 'Desfazer' })
+  const sizes = () => page.locator('#size-x, #size-y, #size-z').allTextContents()
+  await expect(undo).toBeDisabled()
+  await calculate(page)
+  const saved = await read(page)
+  expect([saved.posicao, saved.giro, saved.escala]).toEqual(['salva', undefined, undefined])
+
+  await page.getByRole('button', { name: 'Girar para trás' }).click()
+  await expect(page.locator('#result')).toBeHidden()
+  expect(await sizes()).toEqual(['40 mm', '10 mm', '30 mm'])
+  await page.getByLabel('Tamanho (%)').fill('150')
+  expect(await sizes()).toEqual(['60 mm', '15 mm', '45 mm'])
+  await calculate(page)
+  const moved = await read(page)
+  expect([moved.medidas, moved.posicao, moved.giro, moved.escala]).toEqual([
+    '60.00 x 15.00 x 45.00',
+    'ajustada',
+    '90 x 0 x 0',
+    '150',
+  ])
+  expect(moved.malha).toBe(saved.malha)
+  expect(Number(moved['gramas por mesa'])).toBeGreaterThan(Number(saved['gramas por mesa']))
+  await expect(page.locator('#plate')).toContainText('com 150% do tamanho do arquivo')
+
+  // A câmera só muda o desenho: o resultado continua na tela.
+  const before = await page.locator('#view').evaluate((c) => c.toDataURL())
+  await page.getByLabel('Desenho').selectOption('De cima')
+  expect(await page.locator('#view').evaluate((c) => c.toDataURL())).not.toBe(before)
+  await expect(page.locator('#result')).toBeVisible()
+
+  // A digitação do tamanho volta de uma vez, e depois o giro.
+  await undo.click()
+  await expect(page.locator('#result')).toBeHidden()
+  await expect(page.getByLabel('Tamanho (%)')).toHaveValue('100')
+  expect(await sizes()).toEqual(['40 mm', '10 mm', '30 mm'])
+  await undo.click()
+  expect(await sizes()).toEqual(['40 mm', '30 mm', '10 mm'])
+  await expect(undo).toBeDisabled()
+  await calculate(page)
+  expect(await read(page)).toEqual(saved)
+  expect(await detail(page, 'Cálculo')).toContain('feito antes nesta visita')
+})
+
+test('um tamanho que não serve impede o cálculo', async ({ page }) => {
+  await page.goto('/')
+  await send(page, box(40, 30, 10))
+  const size = page.getByLabel('Tamanho (%)')
+  for (const wrong of ['', '0', '-5']) {
+    await size.fill(wrong)
+    await expect(page.locator('#percent-error')).toContainText('maior que zero')
+    await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+  }
+  await size.fill('1000')
+  await expect(page.locator('#unfit')).toContainText('não cabe na mesa')
+  await size.fill('100')
+  await expect(page.locator('#unfit')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
+  // Um modelo em polegadas é corrigido aqui mesmo.
+  await send(page, box(2, 1, 0.5))
+  await expect(page.locator('#real-hint')).toContainText('2540%')
+  await size.fill('2540')
+  await expect(page.locator('#size-x')).toHaveText('50,8 mm')
+  await expect(page.getByLabel('A peça tem mesmo este tamanho')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
+})
+
+test('o desenho mostra a mesa e cada cópia, com texto para o leitor de tela', async ({ page }) => {
+  await page.goto('/')
+  await send(page, box(40, 30, 10))
+  const view = page.locator('#view')
+  await expect(view).toHaveAttribute(
+    'aria-label',
+    /Uma peça de 40 × 30 × 10 mm na mesa de 256 × 256/,
+  )
+  /** Pontos com a cor cheia da peça. O contorno da mesa é translúcido. */
+  const inked = () =>
+    view.evaluate((/** @type {HTMLCanvasElement} */ c) => {
+      const { data } = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')).getImageData(
+        0,
+        0,
+        c.width,
+        c.height,
+      )
+      let n = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i + 3] === 255 && data[i] - data[i + 2] > 120) n++
+      return n
+    })
+  await page.getByLabel('Desenho').selectOption('De cima')
+  const one = await inked()
+  expect(one).toBeGreaterThan(200)
+  await page.getByLabel('Cópias na mesa').fill('4')
+  await expect(view).toHaveAttribute('aria-label', /^4 peças/)
+  expect((await inked()) / one).toBeCloseTo(4, 0)
 })
 
 test('com a página aberta durante uma troca de versão, pede para recarregar', async ({ page }) => {

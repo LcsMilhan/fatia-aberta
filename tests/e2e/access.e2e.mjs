@@ -51,7 +51,26 @@ test('o fluxo inteiro funciona só com o teclado', async ({ page, browserName })
   await page.keyboard.press('Space')
   await (await chooser).setFiles(upload('M2'))
   await expect(page.locator('#name')).toHaveText('M2.stl')
+  // A posição inteira também: desenho, lado apoiado, giro, tamanho e desfazer.
+  for (const id of ['camera', 'face', 'step']) {
+    await page.keyboard.press(tab)
+    await expect(page.locator(`#${id}`)).toBeFocused()
+  }
+  for (const axis of ['x', 'y', 'z']) {
+    await page.keyboard.press(tab)
+    await expect(page.locator(`[data-turn=${axis}]`)).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#face')).toHaveValue('-1')
   await page.keyboard.press(tab)
+  await expect(page.locator('#percent')).toBeFocused()
+  await page.keyboard.press(tab)
+  await expect(page.locator('#undo')).toBeFocused()
+  await page.keyboard.press('Enter')
+  // O botão desligou, e o foco volta ao começo da posição.
+  await expect(page.locator('#face')).toBeFocused()
+  await expect(page.locator('#face')).toHaveValue('salva')
+  for (let i = 0; i < 6; i++) await page.keyboard.press(tab)
   await expect(page.locator('#copies')).toBeFocused()
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('4')

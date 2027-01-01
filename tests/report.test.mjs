@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { ENGINE, EngineError, PROFILE, StartError } from '../site/engine.js'
+import { SAVED, turned } from '../site/pose.js'
 import { duration, explain, readWarnings, summary } from '../site/report.js'
 import { headersFor, parseHeaders } from '../tools/headers.mjs'
 
 const text = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const run = { variant: /** @type {const} */ ('mt'), attempt: 1, ms: 1, startMs: 1, heap: null }
-const piece = { code: '0123456789ab', size: [90, 60.004, 35.5], triangles: 28, flat: false }
+/** @type {import('../site/estimate.js').Pose} */
+const pose = { name: 'salva', turn: SAVED, scale: 1 }
+const piece = { code: '0123456789ab', size: [90, 60.004, 35.5], triangles: 28, pose }
 
 test('o texto para copiar segue o formato 1', () => {
   const warnings = [
@@ -31,11 +34,21 @@ test('o texto para copiar segue o formato 1', () => {
       'malha: 0123456789ab',
     ].join('\n'),
   )
-  const laid = { ...piece, flat: true }
+  const posed = (/** @type {Partial<import('../site/estimate.js').Pose>} */ change) =>
+    summary({
+      ...{ seconds: 1, grams: 1, copies: 1, support: false, warnings: [], run },
+      piece: { ...piece, pose: { ...pose, ...change } },
+    })
   assert.match(
-    summary({ seconds: 1, grams: 1, copies: 1, support: false, warnings: [], piece: laid, run }),
-    /\navisos: nenhum\n(.*\n)+posicao: maior-face\n/,
+    posed({ name: 'maior-face' }),
+    /\navisos: nenhum\n(.*\n)+posicao: maior-face\nmalha: /,
   )
+  // O giro e a escala só aparecem quando existem.
+  assert.match(
+    posed({ name: 'ajustada', turn: turned(turned(SAVED, 'x', 90), 'z', -45), scale: 25.4 }),
+    /\nposicao: ajustada\ngiro: 90 x 0 x -45\nescala: 2540\nmalha: /,
+  )
+  assert.match(posed({ scale: 0.333 }), /\nposicao: salva\nescala: 33.3\nmalha: /)
 })
 
 test('um aviso desconhecido aparece com o texto original', () => {

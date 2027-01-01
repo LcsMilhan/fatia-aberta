@@ -1,6 +1,7 @@
 // O que a página diz sobre o resultado, os avisos e as falhas do motor, e o texto para copiar.
 import { CRASHED, ENGINE, EngineError, OUT_OF_MEMORY, PROFILE, StartError } from './engine.js'
 import { TimedOut } from './estimate.js'
+import { angles } from './pose.js'
 
 /** Muda quando uma linha do texto muda de nome, de unidade ou de sentido. Veja docs/formato.md. */
 export const FORMAT = 1
@@ -13,7 +14,7 @@ const known = {
   },
   need_support_on: {
     code: 'falta-suporte',
-    text: 'Há partes da peça no ar, sem apoio. Marque “Usar suporte” ou gire o modelo antes de exportar.',
+    text: 'Há partes da peça no ar, sem apoio. Marque “Usar suporte” ou mude a face de apoio.',
   },
   empty_gcode_layers: {
     code: 'camadas-vazias',
@@ -74,7 +75,7 @@ export function explain(error) {
     return 'O cálculo falhou por um motivo que a página não conhece. Recarregue e tente de novo.'
   // O código -100 serve para várias recusas: esta só se reconhece pelo texto.
   if (/empty first layer/i.test(error.message))
-    return 'Quase nada da peça encosta na mesa, e a primeira camada ficou vazia. Marque “Apoiar na maior face plana”, se a opção aparecer, ou “Usar suporte”. Se não resolver, gire o modelo e exporte de novo.'
+    return 'Quase nada da peça encosta na mesa, e a primeira camada ficou vazia. Mude a face de apoio ou marque “Usar suporte”.'
   switch (error.code) {
     case OUT_OF_MEMORY:
       return noMemory
@@ -110,6 +111,9 @@ export const grams = (/** @type {number} */ n) =>
 /** @param {boolean} support */
 export const profileName = (support) => `${PROFILE.name}${support ? ', com suporte' : ''}`
 
+/** A escala em porcentagem, com ponto decimal. @param {number} scale */
+const percent = (scale) => +(scale * 100).toFixed(4)
+
 /** O texto curto para levar a outro programa. @param {import('./estimate.js').Estimate} estimate */
 export const summary = ({ seconds, grams, copies, support, warnings, piece }) =>
   [
@@ -126,6 +130,8 @@ export const summary = ({ seconds, grams, copies, support, warnings, piece }) =>
     }`,
     `medidas: ${piece.size.map((n) => n.toFixed(2)).join(' x ')}`,
     `triangulos: ${piece.triangles}`,
-    `posicao: ${piece.flat ? 'maior-face' : 'salva'}`,
+    `posicao: ${piece.pose.name}`,
+    ...(piece.pose.name === 'ajustada' ? [`giro: ${angles(piece.pose.turn).join(' x ')}`] : []),
+    ...(piece.pose.scale === 1 ? [] : [`escala: ${percent(piece.pose.scale)}`]),
     `malha: ${piece.code}`,
   ].join('\n')

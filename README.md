@@ -7,15 +7,15 @@ Estima o tempo de impressão e o peso de filamento de um STL, direto no navegado
 ## O que ela faz
 
 1. Abre um STL, recusa arquivo com defeito e mostra as medidas. Uma peça com menos de 10 mm pede confirmação, porque o STL não diz a unidade.
-2. Reconhece a peça salva sem apoio na mesa e a deita na maior face plana. Você pode voltar à posição salva.
-3. Distribui as cópias na mesa, com ou sem suporte.
+2. Reconhece a peça salva sem apoio na mesa e a deita na maior face plana. Você pode voltar à posição salva, escolher outro lado, girar em passos, mudar o tamanho e desfazer.
+3. Distribui as cópias no centro da mesa, com ou sem suporte, e desenha a mesa. A câmera só muda o desenho.
 4. Calcula no próprio aparelho, com progresso, botão de cancelar e limite de 60 segundos. O modelo não é enviado a nenhum servidor.
 5. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar, que identifica a peça calculada. Um cálculo idêntico não é refeito na mesma visita.
 
 ## O que ela não faz
 
 - Não envia nada para a impressora, não controla a máquina e não entrega G-code.
-- Não gira o modelo livremente nem o conserta: as posições são a salva e a deitada na maior face plana.
+- Não conserta nem corta o modelo.
 - Não substitui a conferência no fatiador que você usa para imprimir. O resultado é uma estimativa ([o quanto ela se aproxima](docs/precisao.md)).
 
 ## Rodar no seu computador
@@ -49,7 +49,7 @@ O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12
 |---|---|
 | `site/` | A página, em HTML, CSS e JavaScript servidos como estão aqui, sem empacotador |
 | `site/stl.js`, `plate.js` | Leitura e conferência do STL, e lugar das cópias na mesa |
-| `site/pose.js` | Procura da maior face plana e giro da peça para ela |
+| `site/pose.js`, `view.js` | Lados em que a peça para, giro e tamanho, e o desenho da mesa |
 | `site/engine.js`, `estimate.js` | Conversa com o motor, início com nova tentativa, limite de tempo e cancelamento |
 | `site/report.js` | Avisos, mensagens de falha e o texto para copiar |
 | `site/perfis/` | Perfil de impressão, com a origem de cada arquivo |

@@ -10,7 +10,8 @@ export class TimedOut extends Error {}
 export class Cancelled extends Error {}
 
 /** @typedef {{ kind: 'start', attempt: number, variant: 'mt' | 'st' } | { kind: 'download', share: number | null } | { kind: 'slice', percent: number }} Stage */
-/** @typedef {{ code: string, size: number[], triangles: number, flat: boolean }} Piece A peça calculada e a posição dela. */
+/** @typedef {{ name: 'salva' | 'maior-face' | 'ajustada', turn: import('./pose.js').Turn, scale: number }} Pose A posição e o tamanho: 1 é o do arquivo. */
+/** @typedef {{ code: string, size: number[], triangles: number, pose: Pose }} Piece A peça calculada. */
 /** @typedef {{ variant: 'mt' | 'st', attempt: number, ms: number, startMs: number, heap: number | null, repeated?: boolean }} Run */
 /** @typedef {{ seconds: number, grams: number, copies: number, support: boolean, warnings: import('./engine.js').Warning[], piece: Piece, run: Run }} Estimate */
 
@@ -27,13 +28,13 @@ export function createEstimator() {
   const known = new Map()
 
   /**
-   * @param {{ model: import('./stl.js').Model, flat: boolean, centers: [number, number][], support: boolean }} job
+   * @param {{ model: import('./stl.js').Model, pose: Pose, centers: [number, number][], support: boolean }} job
    * @param {{ signal: AbortSignal, onStage: (stage: Stage) => void }} options
    * @returns {Promise<Estimate>}
    */
-  return async function estimate({ model, flat, centers, support }, { signal, onStage }) {
+  return async function estimate({ model, pose, centers, support }, { signal, onStage }) {
     const { code, size, triangles } = model
-    const key = [code, flat, centers.length, support].join()
+    const key = [code, pose.turn, pose.scale, centers.length, support].join()
     const same = known.get(key)
     if (same) return { ...same, run: { ...same.run, repeated: true } }
     let budget = LIMIT
@@ -76,7 +77,7 @@ export function createEstimator() {
           copies: centers.length,
           support,
           warnings: result.warnings,
-          piece: { code, size, triangles, flat },
+          piece: { code, size, triangles, pose },
           run: {
             variant: now.variant,
             attempt,

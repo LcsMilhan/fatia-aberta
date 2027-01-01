@@ -110,7 +110,7 @@ test('na página, duas peças baixas com suporte ficam longe o bastante para o m
     mimeType: 'model/stl',
     buffer: Buffer.from(stl(Float32Array.from(table(60, 16)))),
   })
-  await page.getByLabel('Apoiar na maior face plana').uncheck()
+  await page.getByLabel('Lado apoiado na mesa').selectOption('salva')
   await page.getByLabel('Usar suporte').check()
   await page.getByLabel('Cópias na mesa').fill('2')
   await calculate(page)

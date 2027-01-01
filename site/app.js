@@ -1,7 +1,7 @@
 import { ENGINE, EngineError, supported } from './engine.js'
 import { Cancelled, createEstimator, TimedOut } from './estimate.js'
 import { arrange, BED, fits, maxCopies } from './plate.js'
-import { layDown } from './pose.js'
+import { facing, SAVED, sameTurn, transform, turned } from './pose.js'
 import {
   duration,
   explain,
@@ -12,6 +12,7 @@ import {
   summary,
 } from './report.js'
 import { tiny } from './stl.js'
+import { draw } from './view.js'
 
 /**
  * @template {HTMLElement} [T=HTMLElement]
@@ -24,8 +25,18 @@ const file = $('file')
 const copies = $('copies')
 /** @type {HTMLInputElement} */
 const support = $('support')
+/** @type {HTMLCanvasElement} */
+const view = $('view')
+/** @type {HTMLSelectElement} */
+const camera = $('camera')
+/** @type {HTMLSelectElement} */
+const face = $('face')
+/** @type {HTMLSelectElement} */
+const step = $('step')
 /** @type {HTMLInputElement} */
-const flat = $('flat')
+const percent = $('percent')
+/** @type {HTMLButtonElement} */
+const undo = $('undo')
 /** @type {HTMLInputElement} */
 const real = $('real')
 /** @type {HTMLButtonElement} */
@@ -36,11 +47,20 @@ const bar = $('bar')
 const text = $('text')
 
 const estimate = createEstimator()
+/** O arquivo escolhido: a malha dele e os lados em que ela para na mesa. */
+/** @type {{ saved: import('./stl.js').Model } & import('./pose.js').Faces | null} */
+let chosen = null
+/** @typedef {{ turn: import('./pose.js').Turn, scale: number }} State */
+/** @type {State} */
+let state = { turn: SAVED, scale: 1 }
+/** O que **Desfazer** devolve, do mais antigo ao mais novo. */
+/** @type {State[]} */
+let past = []
+/** A peça na posição e no tamanho atuais. */
 /** @type {import('./stl.js').Model | null} */
 let model = null
-/** A peça como foi salva e deitada. A segunda só existe quando há uma face melhor e ela cabe. */
-/** @type {{ saved: import('./stl.js').Model, laid: import('./stl.js').Model } | null} */
-let poses = null
+/** O tamanho está sendo digitado. */
+let typing = false
 /** @type {Worker | null} */
 let reader = null
 /** @type {AbortController | null} */
@@ -73,8 +93,24 @@ function forget() {
   $('copied').textContent = ''
 }
 
+/** O tamanho digitado, ou null se não serve. */
+function readScale() {
+  const typed = Number(percent.value)
+  const valid = percent.value.trim() !== '' && typed >= 0.1 && typed <= 100_000
+  say(
+    'percent-error',
+    valid ? undefined : 'Use um número maior que zero. 100 é o tamanho do arquivo.',
+  )
+  percent.setAttribute('aria-invalid', String(!valid))
+  return valid ? typed / 100 : null
+}
+
 function checkCopies() {
-  if (!model) return null
+  if (!model || !fits(model.size)) {
+    $('copies-hint').textContent = ''
+    say('copies-error')
+    return null
+  }
   const most = maxCopies(model.size, model.triangles)
   const wanted = Number(copies.value)
   $('copies-hint').textContent = `Cabem até ${number(most)}, com pelo menos 5 mm entre elas.`
@@ -85,74 +121,136 @@ function checkCopies() {
   return centers
 }
 
-/** Libera o botão e diz o que falta. */
+/** Libera o botão, diz o que falta e redesenha a mesa. */
 function refresh() {
   const centers = checkCopies()
+  const sized = !model || readScale() !== null
   const unsure = !!model && !$('scale').hidden && !real.checked
-  run.disabled = !centers || unsure || !supported()
+  const ready = !!centers && sized && !unsure
+  run.disabled = !ready || !supported()
   $('stage').textContent = !supported()
     ? 'Não é possível calcular neste navegador.'
     : !model
       ? 'Escolha um modelo para começar.'
-      : unsure
-        ? 'Confirme o tamanho da peça para calcular.'
-        : centers
-          ? 'Pronto para calcular.'
-          : 'Corrija o número de cópias para calcular.'
+      : !sized
+        ? 'Corrija o tamanho da peça para calcular.'
+        : !fits(model.size)
+          ? 'Gire a peça ou mude o tamanho para calcular.'
+          : unsure
+            ? 'Confirme o tamanho da peça para calcular.'
+            : centers
+              ? 'Pronto para calcular.'
+              : 'Corrija o número de cópias para calcular.'
+  paint(centers ?? [[0, 0]])
 }
 
-/** Mostra as medidas da peça na posição escolhida. @param {import('./stl.js').Model} chosen */
-function pose(chosen) {
-  model = chosen
+/** @param {[number, number][]} centers */
+function paint(centers) {
+  if (!model) return
+  const many = centers.length > 1 ? `${number(centers.length)} peças` : 'Uma peça'
+  const size = model.size.map((n) => number(n)).join(' × ')
+  view.setAttribute('aria-label', `${many} de ${size} mm na mesa de ${BED.x} × ${BED.y} mm.`)
+  draw(view, {
+    ...{ solid: model, centers, bed: BED },
+    camera: /** @type {import('./view.js').Camera} */ (camera.value),
+  })
+}
+
+/** O nome da posição: a do arquivo, a da maior face ou outra. @returns {import('./estimate.js').Pose['name']} */
+function position() {
+  if (sameTurn(state.turn, SAVED)) return 'salva'
+  return chosen?.better && sameTurn(state.turn, facing(chosen.faces[0].down))
+    ? 'maior-face'
+    : 'ajustada'
+}
+
+/** Põe a peça numa posição e num tamanho. O resultado anterior deixa de valer. @param {State} next */
+function pose(next) {
+  if (!chosen) return
+  forget()
+  state = next
+  const { saved, faces } = chosen
+  const before = model?.size
+  model = transform(saved, state.turn, state.scale)
   for (const [i, axis] of ['x', 'y', 'z'].entries())
-    $(`size-${axis}`).textContent = `${number(chosen.size[i], 2)} mm`
+    $(`size-${axis}`).textContent = `${number(model.size[i], 2)} mm`
+  undo.disabled = past.length === 0
+  const side = sameTurn(state.turn, SAVED)
+    ? 'salva'
+    : String(faces.findIndex(({ down }) => sameTurn(state.turn, facing(down))))
+  // Uma posição girada à mão só aparece na lista enquanto é a atual.
+  face.querySelector('[value="-1"]')?.remove()
+  if (side === '-1') face.add(new Option('Girada por você', '-1'))
+  face.value = side
+  const longest = Math.max(...model.size)
+  say(
+    'unfit',
+    fits(model.size)
+      ? undefined
+      : `A peça mede ${model.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. ${
+          longest > 1000
+            ? 'O tamanho parece errado: confira se o modelo foi exportado em milímetros.'
+            : 'Gire a peça ou diminua o tamanho.'
+        }`,
+  )
+  if (before?.some((n, i) => n !== model?.size[i])) real.checked = false
+  $('scale').hidden = !tiny(model.size)
+  $('real-hint').textContent =
+    `O maior lado tem ${number(longest, 2)} mm. O STL não diz a unidade, e um modelo em polegadas ou centímetros aparece pequeno assim. Se for o caso, mude o tamanho para 2540% (polegadas) ou 1000% (centímetros).`
+  refresh()
 }
 
-/** @param {import('./stl.js').Model} saved @param {import('./pose.js').Flat | null} found @param {string} name */
+/** Uma mudança que **Desfazer** devolve. @param {State} next */
+function change(next) {
+  past.push(state)
+  pose(next)
+}
+
+/** @param {import('./stl.js').Model} saved @param {import('./pose.js').Faces} found @param {string} name */
 function accept(saved, found, name) {
-  if (!fits(saved.size)) {
-    const fix =
-      Math.max(...saved.size) > 1000
-        ? 'O tamanho parece errado: confira se o modelo foi exportado em milímetros.'
-        : 'Gire ou divida o modelo e exporte de novo.'
-    say(
-      'refused',
-      `A peça mede ${saved.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. ${fix}`,
-    )
-    return
-  }
-  const laid = found && layDown(saved, found.down)
-  poses = laid && fits(laid.size) ? { saved, laid } : null
-  // Sem apoio, o motor recusaria a posição salva: a página já começa com a peça deitada.
-  flat.checked = !!poses && !!found?.loose
-  pose(poses && flat.checked ? poses.laid : saved)
-  $('pose').hidden = !poses
-  $('flat-hint').textContent = found?.loose
-    ? 'A peça foi salva quase sem encostar na mesa. Desmarque para calcular como ela foi salva, com suporte.'
-    : 'A peça foi salva sobre um lado menor. Confira em que posição você vai imprimir: ela muda o tempo e o peso.'
+  chosen = { saved, ...found }
+  past = []
+  typing = false
+  percent.value = '100'
+  real.checked = false
+  const area = (/** @type {number} */ n) =>
+    n < 100 ? `${number(n, 0)} mm²` : `${number(n / 100)} cm²`
+  face.replaceChildren(
+    new Option('Como foi salva', 'salva'),
+    ...found.faces.map(
+      (f, i) =>
+        new Option(
+          `${found.better && !i ? 'Maior face plana' : 'Outra face'}, ${area(f.area)}`,
+          `${i}`,
+        ),
+    ),
+  )
+  $('flat-hint').textContent = found.loose
+    ? 'A peça foi salva quase sem encostar na mesa, e a página a deitou na maior face plana. Para calcular como ela foi salva, mude o lado apoiado e use suporte.'
+    : found.better
+      ? 'A peça foi salva sobre um lado menor. Confira em que posição você vai imprimir: ela muda o tempo e o peso.'
+      : 'A posição muda o tempo e o peso. Deixe como você vai imprimir.'
   $('name').textContent = name
   $('triangles').textContent = number(saved.triangles)
-  const notes = poses
-    ? []
-    : ['A peça é calculada na posição em que foi salva, com a base encostada na mesa.']
-  if (!saved.closed)
-    notes.push(
-      'A malha tem furos ou faces invertidas. O motor tenta corrigir, mas o tempo e o peso podem sair errados.',
-    )
-  fill($('model-notes'), notes)
-  real.checked = false
-  $('scale').hidden = !tiny(saved.size)
-  $('real-hint').textContent =
-    `O maior lado tem ${number(Math.max(...saved.size), 2)} mm. O STL não diz a unidade, e um modelo em polegadas ou centímetros aparece pequeno assim. Nesse caso, exporte de novo em milímetros.`
+  fill(
+    $('model-notes'),
+    saved.closed
+      ? []
+      : [
+          'A malha tem furos ou faces invertidas. O motor tenta corrigir, mas o tempo e o peso podem sair errados.',
+        ],
+  )
   $('model').hidden = false
+  // Sem apoio, o motor recusaria a posição salva: a página já começa com a peça deitada.
+  pose({ turn: found.loose ? facing(found.faces[0].down) : SAVED, scale: 1 })
 }
 
-/** @param {File} chosen */
-function open(chosen) {
+/** @param {File} picked */
+function open(picked) {
   reader?.terminate()
   forget()
   model = null
-  poses = null
+  chosen = null
   $('model').hidden = true
   say('refused')
   $('copies-hint').textContent = ''
@@ -162,26 +260,26 @@ function open(chosen) {
   const worker = new Worker(new URL('./stl-worker.js', import.meta.url), { type: 'module' })
   reader = worker
   const done = (
-    /** @type {{ model?: import('./stl.js').Model, flat?: import('./pose.js').Flat | null, refused?: string }} */ read,
+    /** @type {{ model?: import('./stl.js').Model, faces?: import('./pose.js').Faces, refused?: string }} */ read,
   ) => {
     worker.terminate()
     if (reader !== worker) return
     reader = null
     $('reading').textContent = ''
     // O leitor é baixado a cada arquivo, e com a página aberta ele pode ser de outra versão.
-    if (read.model && !read.model.code)
+    if (read.model && !(read.model.code && read.faces))
       say(
         'refused',
         'A página mudou de versão enquanto estava aberta. Recarregue e escolha o arquivo de novo.',
       )
-    else if (read.model) accept(read.model, read.flat ?? null, chosen.name)
+    else if (read.model && read.faces) accept(read.model, read.faces, picked.name)
     else say('refused', read.refused)
     refresh()
   }
   worker.onmessage = ({ data }) => done(data)
   worker.onerror = () =>
     done({ refused: 'Não foi possível ler o arquivo. Recarregue a página e tente de novo.' })
-  worker.postMessage(chosen)
+  worker.postMessage(picked)
 }
 
 /** Repetida em cada etapa do início, para o aviso não sumir quando o download recomeça. */
@@ -210,12 +308,18 @@ function show(stage) {
   else bar.value = percent
 }
 
+const where = {
+  salva: '',
+  'maior-face': ', na maior face plana',
+  ajustada: ', na posição escolhida',
+}
+
 /** @param {import('./estimate.js').Estimate} estimate */
 function present(estimate) {
   $('time').textContent = duration(estimate.seconds)
   $('weight').textContent = grams(estimate.grams)
   $('plate').textContent =
-    `${estimate.copies === 1 ? 'Uma peça' : `${number(estimate.copies)} peças`} na mesa${estimate.support ? ', com suporte incluído no peso' : ''}${flat.checked ? ', na maior face plana' : ''}. O tempo inclui cerca de 6 minutos de preparação da impressora.`
+    `${estimate.copies === 1 ? 'Uma peça' : `${number(estimate.copies)} peças`} na mesa${estimate.support ? ', com suporte incluído no peso' : ''}${where[estimate.piece.pose.name]}${estimate.piece.pose.scale === 1 ? '' : `, com ${number(estimate.piece.pose.scale * 100, 4)}% do tamanho do arquivo`}. O tempo inclui cerca de 6 minutos de preparação da impressora.`
   const warnings = readWarnings(estimate.warnings).map((w) => w.text)
   fill($('warnings'), warnings.length ? warnings : ['Nenhum aviso.'])
   text.value = summary(estimate)
@@ -257,7 +361,10 @@ async function calculate() {
   $('cancel').focus()
   let message = 'Pronto.'
   try {
-    const job = { model, flat: flat.checked, centers, support: support.checked }
+    const job = {
+      ...{ model, centers, support: support.checked },
+      pose: { ...state, name: position() },
+    }
     const done = await estimate(job, {
       signal: control.signal,
       onStage: (stage) => {
@@ -291,12 +398,46 @@ file.addEventListener('change', () => {
   file.value = ''
   if (chosen) open(chosen)
 })
-flat.addEventListener('input', () => {
-  if (!poses) return
-  forget()
-  pose(flat.checked ? poses.laid : poses.saved)
-  refresh()
+face.addEventListener('change', () => {
+  const side = chosen?.faces[Number(face.value)]
+  typing = false
+  change({ ...state, turn: side ? facing(side.down) : SAVED })
 })
+for (const button of document.querySelectorAll('[data-turn]'))
+  button.addEventListener('click', () => {
+    const axis = /** @type {'x' | 'y' | 'z'} */ (/** @type {HTMLElement} */ (button).dataset.turn)
+    typing = false
+    change({ ...state, turn: turned(state.turn, axis, Number(step.value)) })
+  })
+percent.addEventListener('input', () => {
+  const scale = readScale()
+  // O valor de um campo inválido não vale, e o resultado na tela também não.
+  if (scale === null) {
+    forget()
+    refresh()
+    return
+  }
+  // Uma digitação inteira volta de uma vez só.
+  if (typing) pose({ ...state, scale })
+  else change({ ...state, scale })
+  typing = true
+})
+percent.addEventListener('blur', () => {
+  typing = false
+})
+undo.addEventListener('click', () => {
+  const last = past.pop()
+  if (!last) return
+  typing = false
+  percent.value = String(+(last.scale * 100).toFixed(4))
+  pose(last)
+  // O botão desligado perderia o foco.
+  if (undo.disabled) face.focus()
+})
+// A câmera e as cores só mudam o desenho: o resultado continua valendo.
+const redraw = () => paint(checkCopies() ?? [[0, 0]])
+camera.addEventListener('change', redraw)
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw)
 for (const field of [copies, support, real])
   field.addEventListener('input', () => {
     forget()

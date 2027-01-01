@@ -89,6 +89,16 @@ export function standing() {
   )
   return flat.map((_, i) => [flat[i], -flat[i + 1], flat[i - 1]][i % 3])
 }
+/** Caixa com as medidas dadas. */
+export function block([x, y, z]) {
+  const at = (h) => [
+    [0, 0, h],
+    [x, 0, h],
+    [x, y, h],
+    [0, y, h],
+  ]
+  return loft([at(0), at(z)])
+}
 /** Lâmina de 60 mm em pé, com a largura dada, e uma aba larga em cima dela. */
 export function blade(width) {
   const box = (y, z) => [

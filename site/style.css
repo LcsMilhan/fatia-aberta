@@ -112,8 +112,10 @@ input[type="file"]:focus-visible + .button {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-input[type="number"] {
+input[type="number"],
+select {
   width: 7rem;
+  max-width: 100%;
   min-height: 2.9rem;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--soft);
@@ -153,8 +155,37 @@ label {
 .check[hidden] {
   display: none;
 }
-#pose {
+select {
+  width: auto;
+}
+#view {
+  display: block;
+  width: 100%;
+  height: auto;
   margin-top: 0.75rem;
+  /* As cores do desenho saem daqui: peça, linhas e mesa. */
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--ground);
+  color: var(--accent);
+}
+.camera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.camera > p {
+  margin: 0;
+}
+.turns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.turns > button {
+  padding-inline: 0.9rem;
 }
 .check > p {
   grid-column: 1 / -1;
