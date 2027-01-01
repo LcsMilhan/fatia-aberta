@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { serve } from '../../tools/serve.mjs'
 import { loft, standing, stl } from '../mesh.mjs'
@@ -315,6 +316,25 @@ test('recusa peça maior que a mesa e cópias que não cabem', async ({ page }) 
     await expect(page.locator('#copies-error')).toContainText('de 1 a 4')
     await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
   }
+})
+
+test('com a página aberta durante uma troca de versão, pede para recarregar', async ({ page }) => {
+  // O leitor do arquivo só é baixado ao escolher o STL, e pode vir de outra versão. Sem o código da
+  // peça, a segunda receberia o resultado da primeira. Aconteceu no ensaio de 01/01/2027.
+  const source = readFileSync(new URL('../../site/stl-worker.js', import.meta.url), 'utf8')
+  const former = source.replace('{ ...mesh, code: await identify(mesh.positions) }', 'mesh')
+  expect(former).not.toBe(source)
+  await page.goto('/')
+  await page.route('**/stl-worker.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: former }),
+  )
+  await send(page, box(20, 20, 20))
+  await expect(page.locator('#refused')).toContainText('Recarregue')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+  await page.unroute('**/stl-worker.js')
+  await page.reload()
+  await send(page, box(20, 20, 20))
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
 })
 
 test('o arquivo também pode ser arrastado', async ({ page }) => {

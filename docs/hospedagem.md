@@ -36,4 +36,12 @@ O teste `tests/e2e/hosting.e2e.mjs` serve o `dist/` por HTTPS no simulador e con
 3. Calcule uma peça pesada, cancele no meio e calcule outra.
 4. Troque de aplicativo e bloqueie a tela durante um cálculo.
 
-Para voltar atrás, republique a pasta anterior ou use o **Rollback** do painel.
+## Voltar à versão anterior
+
+No painel, **Workers & Pages → fatia-aberta → Deployments**, recarregue a lista, abra o menu **···** da publicação anterior e use **Rollback to this deployment**. Não escolha **Delete deployment**. Para retornar à versão nova, repita na publicação dela. Confira o commit em `/versao.json`.
+
+Ensaiado em 01/01/2027, de `7b0000e` para `7c14e35` e de volta:
+
+- A troca apareceu em segundos nos dois sentidos, com os arquivos iguais aos de cada pacote.
+- No retorno, por menos de meio minuto, o endereço serviu arquivos das duas versões misturados, e uma aba aberta nesse instante não calculou. Recarregar depois resolve. Espere um minuto antes de conferir.
+- Uma aba que já estava aberta na versão nova usou o leitor de STL da anterior e repetiu, para a segunda peça, o resultado da primeira. Corrigido: a página agora percebe a mistura e pede para recarregar. A correção não alcança quem está com a `7b0000e` aberta.

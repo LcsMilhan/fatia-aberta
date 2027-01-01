@@ -168,12 +168,19 @@ function open(chosen) {
     if (reader !== worker) return
     reader = null
     $('reading').textContent = ''
-    if (read.model) accept(read.model, read.flat ?? null, chosen.name)
+    // O leitor é baixado a cada arquivo, e com a página aberta ele pode ser de outra versão.
+    if (read.model && !read.model.code)
+      say(
+        'refused',
+        'A página mudou de versão enquanto estava aberta. Recarregue e escolha o arquivo de novo.',
+      )
+    else if (read.model) accept(read.model, read.flat ?? null, chosen.name)
     else say('refused', read.refused)
     refresh()
   }
   worker.onmessage = ({ data }) => done(data)
-  worker.onerror = () => done({ refused: 'Não foi possível ler o arquivo neste aparelho.' })
+  worker.onerror = () =>
+    done({ refused: 'Não foi possível ler o arquivo. Recarregue a página e tente de novo.' })
   worker.postMessage(chosen)
 }
 
