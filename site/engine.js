@@ -25,8 +25,15 @@ export class EngineError extends Error {
     this.code = code
   }
 }
-/** O motor não abriu: rede, memória ou uma linha auxiliar que nunca carregou. */
+/** O motor não abriu: rede, memória, navegador ou uma linha auxiliar que nunca carregou. */
 export class StartError extends Error {}
+
+/**
+ * O navegador tem o que a página usa para calcular. O Modo de Bloqueio do iPhone pode desligar o
+ * WebAssembly, e um navegador antigo não junta dois sinais de cancelamento.
+ */
+export const supported = () =>
+  typeof WebAssembly === 'object' && typeof AbortSignal.any === 'function'
 
 /** @typedef {'mt' | 'st'} Variant */
 /** @typedef {{ kind: string, message: string }} Warning */

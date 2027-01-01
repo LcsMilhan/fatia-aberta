@@ -97,9 +97,23 @@ function closed(positions) {
   return sum === 0
 }
 
-/** @typedef {{ positions: Float32Array, triangles: number, min: number[], size: number[], closed: boolean }} Model */
+/**
+ * Tamanho que pede confirmação. O STL não diz a unidade: uma peça de até 25 cm exportada em polegadas,
+ * ou de até 10 cm em centímetros, aparece com menos de 10 mm.
+ * @param {number[]} size
+ */
+export const tiny = (size) => Math.max(...size) < 10
 
-/** Mede a malha e recusa a que não tem como virar peça. @param {Float32Array} positions @returns {Model} */
+/** Código curto que reconhece a mesma malha. Veja docs/formato.md. @param {Float32Array} positions */
+export async function identify(positions) {
+  const hash = await crypto.subtle.digest('SHA-256', new Float32Array(positions))
+  return Array.from(new Uint8Array(hash, 0, 6), (n) => n.toString(16).padStart(2, '0')).join('')
+}
+
+/** @typedef {{ positions: Float32Array, triangles: number, min: number[], size: number[], closed: boolean }} Mesh */
+/** @typedef {Mesh & { code: string }} Model A malha lida de um arquivo, com o código dela. */
+
+/** Mede a malha e recusa a que não tem como virar peça. @param {Float32Array} positions @returns {Mesh} */
 export function measure(positions) {
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]

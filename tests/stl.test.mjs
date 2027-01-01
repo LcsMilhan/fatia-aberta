@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { MAX_TRIANGLES, measure, readStl } from '../site/stl.js'
+import { identify, MAX_TRIANGLES, measure, readStl, tiny } from '../site/stl.js'
 import { control, negatives, trials } from './cases.mjs'
 import { stl } from './mesh.mjs'
 
@@ -41,6 +41,21 @@ for (const trial of [control, ...trials])
 test('o STL de texto dá a mesma malha do binário', () => {
   const mesh = control.mesh()
   assert.deepEqual(readStl(text(mesh).buffer), mesh)
+})
+
+test('o código da malha é o mesmo no texto e no binário, e muda com a peça', async () => {
+  const mesh = control.mesh()
+  const code = await identify(mesh)
+  assert.match(code, /^[0-9a-f]{12}$/)
+  assert.equal(await identify(readStl(text(mesh).buffer)), code)
+  assert.notEqual(await identify(mesh.map((n) => n * 2)), code)
+})
+
+test('uma peça de até 10 mm pede confirmação: pode ter saído em polegadas ou centímetros', () => {
+  const inches = read(stl(control.mesh().map((n) => n / 25.4)))
+  assert.equal(tiny(inches.size), true)
+  assert.equal(tiny([9.9, 2, 2]), true)
+  assert.equal(tiny([10, 2, 2]), false)
 })
 
 test('um binário que começa com “solid” é lido como binário', () => {

@@ -1,10 +1,11 @@
 // Lê o arquivo fora da tela, que continua respondendo durante um STL grande.
 import { findFlat } from './pose.js'
-import { measure, Refused, readStl } from './stl.js'
+import { identify, measure, Refused, readStl } from './stl.js'
 
 addEventListener('message', async ({ data }) => {
   try {
-    const model = measure(readStl(await data.arrayBuffer()))
+    const mesh = measure(readStl(await data.arrayBuffer()))
+    const model = { ...mesh, code: await identify(mesh.positions) }
     postMessage({ model, flat: findFlat(model) }, { transfer: [model.positions.buffer] })
   } catch (error) {
     const known = error instanceof Refused

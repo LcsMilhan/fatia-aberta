@@ -10,6 +10,10 @@ copias: 1
 perfil: bambu-a1-0.4-pla-0.20 r1 + suporte
 motor: Muon3D 0.6.0-m1.9
 avisos: mesa-quente
+medidas: 80.00 x 30.00 x 36.00
+triangulos: 28
+posicao: salva
+malha: 3f9a1c22b07d
 ```
 
 | Linha | Conteúdo |
@@ -21,10 +25,16 @@ avisos: mesa-quente
 | `perfil` | Identificação e revisão do perfil. Termina em `+ suporte` quando ele foi usado |
 | `motor` | Nome e versão do motor |
 | `avisos` | Códigos separados por vírgula, ou `nenhum` |
+| `medidas` | Largura, profundidade e altura de uma peça, em milímetros, na posição calculada. Ponto decimal e duas casas |
+| `triangulos` | Triângulos de uma peça |
+| `posicao` | `salva`, como está no arquivo, ou `maior-face`, deitada na maior face plana |
+| `malha` | Código da peça: os 12 primeiros dígitos do SHA-256 das coordenadas dela, na ordem do arquivo, em ponto flutuante de 32 bits *little-endian* |
 
-Cada linha tem o nome, dois-pontos, um espaço e o valor. Uma versão seguinte pode acrescentar linhas sem mudar o número: ignore as que não conhecer.
+Cada linha tem o nome, dois-pontos, um espaço e o valor. Uma versão seguinte pode acrescentar linhas sem mudar o número: ignore as que não conhecer. As quatro últimas entraram em 01/01/2027 e faltam nos textos copiados antes.
 
-O texto não leva nome de arquivo, modelo nem G-code. Quem o recebe deve tratá-lo como dado digitado por alguém: ele não tem assinatura, e qualquer pessoa pode alterá-lo.
+As quatro últimas linhas, com `copias`, `perfil` e `motor`, dizem de qual cálculo é o texto. Dois textos iguais nelas vieram da mesma peça, na mesma posição e com a mesma configuração. O mesmo modelo exportado de novo pode mudar de código, porque a ordem dos triângulos muda.
+
+O texto não leva nome de arquivo, modelo nem G-code. O código da malha não permite refazer a peça, mas quem já tem o mesmo arquivo consegue reconhecê-la. Quem o recebe deve tratá-lo como dado digitado por alguém: ele não tem assinatura, e qualquer pessoa pode alterá-lo.
 
 ## Avisos
 

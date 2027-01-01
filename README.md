@@ -6,11 +6,11 @@ Estima o tempo de impressão e o peso de filamento de um STL, direto no navegado
 
 ## O que ela faz
 
-1. Abre um STL, recusa arquivo com defeito e mostra as medidas.
+1. Abre um STL, recusa arquivo com defeito e mostra as medidas. Uma peça com menos de 10 mm pede confirmação, porque o STL não diz a unidade.
 2. Reconhece a peça salva sem apoio na mesa e a deita na maior face plana. Você pode voltar à posição salva.
 3. Distribui as cópias na mesa, com ou sem suporte.
 4. Calcula no próprio aparelho, com progresso, botão de cancelar e limite de 60 segundos. O modelo não é enviado a nenhum servidor.
-5. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar.
+5. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar, que identifica a peça calculada. Um cálculo idêntico não é refeito na mesma visita.
 
 ## O que ela não faz
 

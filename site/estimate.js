@@ -10,7 +10,9 @@ export class TimedOut extends Error {}
 export class Cancelled extends Error {}
 
 /** @typedef {{ kind: 'start', attempt: number, variant: 'mt' | 'st' } | { kind: 'download', share: number | null } | { kind: 'slice', percent: number }} Stage */
-/** @typedef {{ seconds: number, grams: number, copies: number, support: boolean, warnings: import('./engine.js').Warning[], run: { variant: 'mt' | 'st', attempt: number, ms: number, startMs: number, heap: number | null } }} Estimate */
+/** @typedef {{ code: string, size: number[], triangles: number, flat: boolean }} Piece A peça calculada e a posição dela. */
+/** @typedef {{ variant: 'mt' | 'st', attempt: number, ms: number, startMs: number, heap: number | null, repeated?: boolean }} Run */
+/** @typedef {{ seconds: number, grams: number, copies: number, support: boolean, warnings: import('./engine.js').Warning[], piece: Piece, run: Run }} Estimate */
 
 const positive = (/** @type {unknown} */ n) =>
   typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null
@@ -20,13 +22,20 @@ export function createEstimator() {
   let engine = null
   // Uma falta de memória com várias linhas se repetiria: o modo de uma linha vale até recarregar.
   let single = false
+  /** O que já foi calculado nesta visita. O perfil e o motor são sempre os mesmos dela. */
+  /** @type {Map<string, Estimate>} */
+  const known = new Map()
 
   /**
-   * @param {{ model: import('./stl.js').Model, centers: [number, number][], support: boolean }} job
+   * @param {{ model: import('./stl.js').Model, flat: boolean, centers: [number, number][], support: boolean }} job
    * @param {{ signal: AbortSignal, onStage: (stage: Stage) => void }} options
    * @returns {Promise<Estimate>}
    */
-  return async function estimate({ model, centers, support }, { signal, onStage }) {
+  return async function estimate({ model, flat, centers, support }, { signal, onStage }) {
+    const { code, size, triangles } = model
+    const key = [code, flat, centers.length, support].join()
+    const same = known.get(key)
+    if (same) return { ...same, run: { ...same.run, repeated: true } }
     let budget = LIMIT
     for (;;) {
       let attempt = 1
@@ -60,12 +69,14 @@ export function createEstimator() {
         // Um valor ausente nunca vira zero.
         if (seconds === null || grams === null)
           throw new EngineError('O motor não informou o tempo ou o peso.', CRASHED)
-        return {
+        /** @type {Estimate} */
+        const estimate = {
           seconds,
           grams,
           copies: centers.length,
           support,
           warnings: result.warnings,
+          piece: { code, size, triangles, flat },
           run: {
             variant: now.variant,
             attempt,
@@ -74,6 +85,8 @@ export function createEstimator() {
             heap: result.heapBytes ?? null,
           },
         }
+        known.set(key, estimate)
+        return estimate
       } catch (error) {
         const fatal = error instanceof EngineError && [CRASHED, OUT_OF_MEMORY].includes(error.code)
         if (fatal) now.close()

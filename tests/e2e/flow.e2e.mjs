@@ -78,6 +78,7 @@ test('a peça salva em pé já vem deitada, e a posição salva continua dispon�
   await expect(page.locator('#copies-hint')).toContainText('Cabem até 12')
   await calculate(page)
   const laid = await read(page)
+  expect([laid.medidas, laid.posicao]).toEqual(['80.00 x 60.00 x 3.00', 'maior-face'])
   await expect(page.locator('#plate')).toContainText('na maior face plana')
 
   await flat.uncheck()
@@ -166,6 +167,87 @@ test('mudar cópias ou suporte apaga o resultado antigo', async ({ page }) => {
   expect(await detail(page, 'Início do motor')).toBe('já estava aberto')
   await page.getByLabel('Usar suporte').check()
   await expect(page.locator('#result')).toBeHidden()
+})
+
+test('um cálculo idêntico não é refeito, e a mesma peça leva o mesmo código', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, 'P1')
+  await calculate(page)
+  const first = await read(page)
+  expect(await detail(page, 'Cálculo')).not.toContain('nesta visita')
+  await page.getByLabel('Cópias na mesa').fill('2')
+  await calculate(page)
+  const two = await read(page)
+  expect(two.malha).toBe(first.malha)
+  expect(await detail(page, 'Cálculo')).not.toContain('nesta visita')
+  // O mesmo modelo, escolhido de novo com outro nome.
+  await send(page, upload('P1').buffer)
+  await page.getByLabel('Cópias na mesa').fill('1')
+  await calculate(page)
+  expect(await read(page)).toEqual(first)
+  expect(await detail(page, 'Cálculo')).toContain('feito antes nesta visita')
+  await choose(page, 'P2')
+  await calculate(page)
+  expect((await read(page)).malha).not.toBe(first.malha)
+})
+
+test('uma peça pequena demais pede confirmação do tamanho antes de calcular', async ({ page }) => {
+  await page.goto('/')
+  await send(page, box(8, 6, 4))
+  const real = page.getByLabel('A peça tem mesmo este tamanho')
+  await expect(page.locator('#real-hint')).toContainText('O maior lado tem 8 mm')
+  await expect(page.locator('#stage')).toContainText('Confirme o tamanho')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+  await real.check()
+  await calculate(page)
+  expect((await read(page)).medidas).toBe('8.00 x 6.00 x 4.00')
+  // Desmarcar apaga o resultado, e outra peça pequena pede outra confirmação.
+  await real.uncheck()
+  await expect(page.locator('#result')).toBeHidden()
+  await real.check()
+  await send(page, box(7, 6, 4))
+  await expect(page.locator('#real-hint')).toContainText('7 mm')
+  await expect(real).not.toBeChecked()
+  await choose(page, 'P1')
+  await expect(real).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeEnabled()
+  await send(page, box(2540, 500, 50))
+  await expect(page.locator('#refused')).toContainText('exportado em milímetros')
+})
+
+test('diz o tamanho do primeiro download antes de calcular', async ({ page }) => {
+  await page.goto('/')
+  const download = page.locator('#download')
+  await expect(download).toHaveText('Na primeira vez, o cálculo baixa o motor: cerca de 4 MB.')
+  await choose(page, 'P1')
+  await expect(download).toBeVisible()
+  await calculate(page)
+  await read(page)
+  await expect(download).toBeHidden()
+})
+
+test('explica quando o navegador não tem como calcular', async ({ page }) => {
+  // Como no Modo de Bloqueio do iPhone.
+  await page.addInitScript(() => Reflect.deleteProperty(globalThis, 'WebAssembly'))
+  await page.goto('/')
+  await expect(page.locator('#unsupported')).toContainText('Este navegador não consegue')
+  await expect(page.locator('#unsupported')).toContainText('Modo de Bloqueio')
+  await expect(page.locator('#download')).toBeHidden()
+  await choose(page, 'P1')
+  await expect(page.locator('#size-x')).toHaveText('40 mm')
+  await expect(page.getByRole('button', { name: 'Calcular' })).toBeDisabled()
+})
+
+test('um motor que o navegador não abre não vira falta de internet', async ({ page }) => {
+  await page.route(/engine-.t\.wasm$/, (route) =>
+    route.fulfill({ contentType: 'application/wasm', body: 'isto não é um motor' }),
+  )
+  await page.goto('/')
+  await choose(page, 'P1')
+  await calculate(page)
+  await expect(page.locator('#failed')).toContainText('Este navegador não consegue abrir o motor', {
+    timeout: 60_000,
+  })
 })
 
 test('interrompe o cálculo aos 60 s', async ({ page }) => {

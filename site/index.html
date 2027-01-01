@@ -69,6 +69,11 @@
               <label for="flat">Apoiar na maior face plana</label>
               <p id="flat-hint" class="hint"></p>
             </div>
+            <div id="scale" class="check" hidden>
+              <input type="checkbox" id="real" aria-describedby="real-hint" />
+              <label for="real">A peça tem mesmo este tamanho</label>
+              <p id="real-hint" class="hint"></p>
+            </div>
           </div>
         </section>
         <section aria-labelledby="step-print">
@@ -107,6 +112,8 @@
         </section>
         <section aria-labelledby="step-result">
           <h2 id="step-result">3. Estimativa</h2>
+          <p id="unsupported" class="alert" role="alert" hidden></p>
+          <p id="download" class="hint">Na primeira vez, o cálculo baixa o motor: cerca de 4 MB.</p>
           <div class="actions">
             <button type="submit" id="run" disabled>Calcular</button>
             <button type="button" id="cancel" class="quiet" hidden>Cancelar</button>

@@ -125,7 +125,8 @@ export function findFlat({ positions }) {
 
 /**
  * A peça girada até `down` apontar para a mesa, com as medidas novas.
- * @param {import('./stl.js').Model} model @param {Vector} down @returns {import('./stl.js').Model}
+ * @template {import('./stl.js').Mesh} T
+ * @param {T} model @param {Vector} down @returns {T}
  */
 export function layDown(model, [x, y, z]) {
   // Giro mais curto de `down` até (0, 0, −1). O sentido oposto não tem um só: meia volta em X.

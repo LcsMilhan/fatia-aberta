@@ -15,6 +15,10 @@ for (const { id, name, at, support } of [control, ...trials])
       perfil: `bambu-a1-0.4-pla-0.20 r1${support ? ' + suporte' : ''}`,
       motor: 'Muon3D 0.6.0-m1.9',
       avisos: 'mesa-quente',
+      medidas: measured[id].size.map((n) => n.toFixed(2)).join(' x '),
+      triangulos: String(measured[id].faces),
+      posicao: 'salva',
+      malha: expect.stringMatching(/^[0-9a-f]{12}$/),
     })
     expect(await detail(page, 'Modo')).toBe(
       browserName === 'webkit' ? 'uma linha' : 'várias linhas',

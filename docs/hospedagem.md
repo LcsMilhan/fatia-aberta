@@ -18,7 +18,7 @@ O site é uma pasta de arquivos, `dist/`, sem servidor próprio. Serve qualquer 
 | Cache de um ano em `/motor/<versão>/` | O motor é baixado uma vez, exceto no Safari ([limite](precisao.md)). A pasta leva a versão no nome, e por isso os arquivos nunca mudam |
 | Revalidação no resto | Uma versão nova da página aparece na visita seguinte |
 | Resposta 404 de verdade | O `404.html` evita que a hospedagem entregue uma página no lugar de um arquivo do motor |
-| Arquivos de até 12 MB, `application/wasm` compactado | O maior arquivo do motor tem 11,7 MB, dentro do limite de 25 MB do Pages. Compactado, o download cai para cerca de 3 MB |
+| Arquivos de até 12 MB, `application/wasm` compactado | O maior arquivo do motor tem 11,7 MB, dentro do limite de 25 MB do Pages. Compactado, o download cai para cerca de 4 MB |
 
 O teste `tests/e2e/hosting.e2e.mjs` serve o `dist/` por HTTPS no simulador e confere os cabeçalhos, o 404 e um cálculo com várias linhas.
 

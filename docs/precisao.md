@@ -20,6 +20,14 @@ Comparação com o OrcaSlicer 2.5.5 de computador, com o mesmo perfil da Bambu L
 
 Os 12 casos e o cubo de controle são peças fictícias geradas por `tests/cases.mjs`. Os testes exigem estes mesmos valores nos três navegadores.
 
+## Onde foi testada
+
+| Aparelho | Resultado |
+|---|---|
+| Computador, no Chromium, no Firefox e no WebKit do Playwright | Os 12 casos, o cubo de controle e as recusas, a cada mudança |
+| Galaxy S23, com Chrome | Os mesmos tempos e pesos, em 30/12/2026, com o motor numa página de teste. A página publicada funcionou num teste à mão, sem tempos anotados |
+| iPhone, Android intermediário e Safari instalado | **Ainda não testados** |
+
 ## Limites conhecidos
 
 - **Peça com suporte sai de 13 a 14% mais demorada.** O caminho é o mesmo do OrcaSlicer. O que muda é a conta do tempo dos arcos, que o OrcaSlicer mudou depois da versão usada pelo motor.
@@ -28,5 +36,5 @@ Os 12 casos e o cubo de controle são peças fictícias geradas por `tests/cases
 - **O suporte não sai da mesa, mas pode encostar na cópia vizinha.** Perto da borda, o motor corta o suporte no limite da mesa. Entre duas cópias, o motor recusou 5 de 10 peças a 5 mm, 2 a 10 mm, 1 a 12 mm e nenhuma a 15 mm ou mais, medidas em 01/01/2027. As recusadas a 10 mm eram baixas, com o suporte a 10 e a 12 mm de altura. Por isso, com suporte, a página separa as cópias por 20 mm enquanto elas cabem. Com a mesa mais cheia, ela usa 10 e depois 5 mm, e o motor pode recusar: tente com menos cópias.
 - **Peça pesada demora.** Num computador de seis núcleos, com várias linhas, o vaso levou 4 s e o relevo, 8 s. Sem elas, 17 s e 25 s.
 - **Safari e iPhone usam uma linha só.** Em 30/12/2026, no WebKit 27.2 do Playwright, 8 de 13 cálculos com várias linhas derrubaram a página. O relatório do macOS aponta o compilador de WebAssembly do próprio WebKit (`JSC::Wasm::CalleeGroup::tryReserveCalleeForInstall`), e a página não tem como se recuperar. Não foi testado no Safari instalado nem num iPhone. Todo navegador de iPhone usa o WebKit, e por isso a regra vale para todos eles.
-- **O Safari baixa o motor a cada visita.** O WebKit não guarda em cache um arquivo de 11 MB, mesmo com o cabeçalho certo. São cerca de 3 MB por visita, já compactados. Chromium e Firefox baixam uma vez só.
+- **O Safari baixa o motor a cada visita.** O WebKit não guarda em cache um arquivo de 11 MB, mesmo com o cabeçalho certo. São cerca de 4 MB por visita, já compactados. Chromium e Firefox baixam uma vez só.
 - **Memória.** O modo de várias linhas chegou a 918 MiB num celular. Quando falta memória, a página tenta o modo de uma linha, que usou 307 MiB.

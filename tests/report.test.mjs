@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { ENGINE, EngineError, PROFILE } from '../site/engine.js'
+import { ENGINE, EngineError, PROFILE, StartError } from '../site/engine.js'
 import { duration, explain, readWarnings, summary } from '../site/report.js'
 import { headersFor, parseHeaders } from '../tools/headers.mjs'
 
 const text = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const run = { variant: /** @type {const} */ ('mt'), attempt: 1, ms: 1, startMs: 1, heap: null }
+const piece = { code: '0123456789ab', size: [90, 60.004, 35.5], triangles: 28, flat: false }
 
 test('o texto para copiar segue o formato 1', () => {
   const warnings = [
@@ -15,7 +16,7 @@ test('o texto para copiar segue o formato 1', () => {
     { kind: 'need_support_on', message: 'y' },
   ]
   assert.equal(
-    summary({ seconds: 4900, grams: 20.8, copies: 2, support: true, warnings, run }),
+    summary({ seconds: 4900, grams: 20.8, copies: 2, support: true, warnings, piece, run }),
     [
       'fatia-aberta: 1',
       'segundos: 4900',
@@ -24,11 +25,16 @@ test('o texto para copiar segue o formato 1', () => {
       'perfil: bambu-a1-0.4-pla-0.20 r1 + suporte',
       'motor: Muon3D 0.6.0-m1.9',
       'avisos: falta-suporte, algo-novo-',
+      'medidas: 90.00 x 60.00 x 35.50',
+      'triangulos: 28',
+      'posicao: salva',
+      'malha: 0123456789ab',
     ].join('\n'),
   )
+  const laid = { ...piece, flat: true }
   assert.match(
-    summary({ seconds: 1, grams: 1, copies: 1, support: false, warnings: [], run }),
-    /avisos: nenhum$/,
+    summary({ seconds: 1, grams: 1, copies: 1, support: false, warnings: [], piece: laid, run }),
+    /\navisos: nenhum\n(.*\n)+posicao: maior-face\n/,
   )
 })
 
@@ -51,6 +57,19 @@ test('cada recusa do motor tem uma orientação', () => {
   assert.doesNotMatch(explain(new EngineError(empty, -100)), /layer|código/)
   assert.match(explain(new EngineError('Outra coisa', -100)), /-100.*Outra coisa/)
   assert.match(explain(new EngineError('odd', -999)), /-999.*odd/)
+  assert.match(explain(new EngineError('O motor parou.', 1)), /não informou o tempo e o peso/)
+})
+
+test('cada falha ao abrir o motor diz o que fazer', () => {
+  /** @param {string} message */
+  const failed = (message) => explain(new StartError('', { cause: new EngineError(message, 3) }))
+  assert.match(failed('engine-st.wasm could not be downloaded.'), /Confira a internet/)
+  assert.match(
+    failed('The engine files are incomplete or come from different builds.'),
+    /navegador/,
+  )
+  assert.match(failed('This browser does not have enough memory free for it.'), /Faltou memória/)
+  assert.match(explain(new StartError('O motor não respondeu.')), /Confira a internet/)
 })
 
 test('a duração é escrita por extenso', () => {

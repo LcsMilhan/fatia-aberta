@@ -1,8 +1,17 @@
-import { ENGINE, EngineError } from './engine.js'
+import { ENGINE, EngineError, supported } from './engine.js'
 import { Cancelled, createEstimator, TimedOut } from './estimate.js'
 import { arrange, BED, fits, maxCopies } from './plate.js'
 import { layDown } from './pose.js'
-import { duration, explain, grams, profileName, readWarnings, summary } from './report.js'
+import {
+  duration,
+  explain,
+  grams,
+  noBrowser,
+  profileName,
+  readWarnings,
+  summary,
+} from './report.js'
+import { tiny } from './stl.js'
 
 /**
  * @template {HTMLElement} [T=HTMLElement]
@@ -17,6 +26,8 @@ const copies = $('copies')
 const support = $('support')
 /** @type {HTMLInputElement} */
 const flat = $('flat')
+/** @type {HTMLInputElement} */
+const real = $('real')
 /** @type {HTMLButtonElement} */
 const run = $('run')
 /** @type {HTMLProgressElement} */
@@ -77,12 +88,17 @@ function checkCopies() {
 /** Libera o botão e diz o que falta. */
 function refresh() {
   const centers = checkCopies()
-  run.disabled = !centers
-  $('stage').textContent = !model
-    ? 'Escolha um modelo para começar.'
-    : centers
-      ? 'Pronto para calcular.'
-      : 'Corrija o número de cópias para calcular.'
+  const unsure = !!model && !$('scale').hidden && !real.checked
+  run.disabled = !centers || unsure || !supported()
+  $('stage').textContent = !supported()
+    ? 'Não é possível calcular neste navegador.'
+    : !model
+      ? 'Escolha um modelo para começar.'
+      : unsure
+        ? 'Confirme o tamanho da peça para calcular.'
+        : centers
+          ? 'Pronto para calcular.'
+          : 'Corrija o número de cópias para calcular.'
 }
 
 /** Mostra as medidas da peça na posição escolhida. @param {import('./stl.js').Model} chosen */
@@ -95,9 +111,13 @@ function pose(chosen) {
 /** @param {import('./stl.js').Model} saved @param {import('./pose.js').Flat | null} found @param {string} name */
 function accept(saved, found, name) {
   if (!fits(saved.size)) {
+    const fix =
+      Math.max(...saved.size) > 1000
+        ? 'O tamanho parece errado: confira se o modelo foi exportado em milímetros.'
+        : 'Gire ou divida o modelo e exporte de novo.'
     say(
       'refused',
-      `A peça mede ${saved.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. Gire ou divida o modelo e exporte de novo.`,
+      `A peça mede ${saved.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. ${fix}`,
     )
     return
   }
@@ -119,9 +139,11 @@ function accept(saved, found, name) {
     notes.push(
       'A malha tem furos ou faces invertidas. O motor tenta corrigir, mas o tempo e o peso podem sair errados.',
     )
-  if (Math.max(...saved.size) < 3)
-    notes.push('A peça é muito pequena. Confira se o modelo foi exportado em milímetros.')
   fill($('model-notes'), notes)
+  real.checked = false
+  $('scale').hidden = !tiny(saved.size)
+  $('real-hint').textContent =
+    `O maior lado tem ${number(Math.max(...saved.size), 2)} mm. O STL não diz a unidade, e um modelo em polegadas ou centímetros aparece pequeno assim. Nesse caso, exporte de novo em milímetros.`
   $('model').hidden = false
 }
 
@@ -171,6 +193,7 @@ function show(stage) {
     label = retry || 'Baixando e abrindo o motor. Só demora na primeira vez.'
     percent = stage.share === null ? null : stage.share * 100
   } else {
+    $('download').hidden = true
     label = stage.percent < 80 ? 'Fatiando a peça…' : 'Somando tempo e filamento…'
     percent = stage.percent
   }
@@ -189,14 +212,14 @@ function present(estimate) {
   const warnings = readWarnings(estimate.warnings).map((w) => w.text)
   fill($('warnings'), warnings.length ? warnings : ['Nenhum aviso.'])
   text.value = summary(estimate)
-  const { variant, attempt, ms, startMs, heap } = estimate.run
+  const { variant, attempt, ms, startMs, heap, repeated } = estimate.run
   const facts = {
     Perfil: profileName(estimate.support),
     Motor: `${ENGINE.name} ${ENGINE.version}`,
     Modo: variant === 'mt' ? 'várias linhas' : 'uma linha',
     'Início do motor':
       startMs < 1 ? 'já estava aberto' : `${number(startMs / 1000)} s, tentativa ${attempt}`,
-    Cálculo: `${number(ms / 1000)} s`,
+    Cálculo: `${number(ms / 1000)} s${repeated ? ', feito antes nesta visita' : ''}`,
     'Memória do motor': heap ? `${number(heap / 2 ** 20, 0)} MiB` : 'não informada',
   }
   $('details').replaceChildren(
@@ -227,7 +250,7 @@ async function calculate() {
   $('cancel').focus()
   let message = 'Pronto.'
   try {
-    const job = { model, centers, support: support.checked }
+    const job = { model, flat: flat.checked, centers, support: support.checked }
     const done = await estimate(job, {
       signal: control.signal,
       onStage: (stage) => {
@@ -267,7 +290,7 @@ flat.addEventListener('input', () => {
   pose(flat.checked ? poses.laid : poses.saved)
   refresh()
 })
-for (const field of [copies, support])
+for (const field of [copies, support, real])
   field.addEventListener('input', () => {
     forget()
     refresh()
@@ -301,4 +324,8 @@ addEventListener('drop', (event) => {
   const [chosen] = event.dataTransfer?.files ?? []
   if (chosen) open(chosen)
 })
+if (!supported()) {
+  say('unsupported', noBrowser)
+  $('download').hidden = true
+}
 refresh()

@@ -1,5 +1,5 @@
 // O que a página diz sobre o resultado, os avisos e as falhas do motor, e o texto para copiar.
-import { ENGINE, EngineError, OUT_OF_MEMORY, PROFILE, StartError } from './engine.js'
+import { CRASHED, ENGINE, EngineError, OUT_OF_MEMORY, PROFILE, StartError } from './engine.js'
 import { TimedOut } from './estimate.js'
 
 /** Muda quando uma linha do texto muda de nome, de unidade ou de sentido. Veja docs/formato.md. */
@@ -52,12 +52,24 @@ export function readWarnings(warnings) {
   return [...out.values()]
 }
 
+const noMemory =
+  'Faltou memória neste aparelho. Feche outras abas e tente com menos cópias, ou use um computador.'
+export const noBrowser =
+  'Este navegador não consegue abrir o motor. Atualize-o ou abra a página no Chrome, Edge, Firefox ou Safari mais recente. No iPhone, o Modo de Bloqueio também pode impedir o cálculo. Se não der, use o fatiador do computador.'
+
+/** Por que o motor não abriu. O motivo só vem no texto em inglês dele. @param {StartError} error */
+function explainStart({ cause }) {
+  const why = cause instanceof Error ? cause.message : ''
+  if (/enough memory/i.test(why)) return noMemory
+  if (/different builds/i.test(why)) return noBrowser
+  return 'O motor não abriu. Confira a internet e tente de novo. O primeiro uso baixa cerca de 4 MB.'
+}
+
 /** @param {unknown} error */
 export function explain(error) {
   if (error instanceof TimedOut)
     return 'O cálculo passou de 60 segundos e foi interrompido. Tente com menos cópias ou menos detalhes, ou use o fatiador do computador para esta peça.'
-  if (error instanceof StartError)
-    return 'O motor não abriu. Confira a internet e tente de novo. O primeiro uso baixa cerca de 3 MB.'
+  if (error instanceof StartError) return explainStart(error)
   if (!(error instanceof EngineError))
     return 'O cálculo falhou por um motivo que a página não conhece. Recarregue e tente de novo.'
   // O código -100 serve para várias recusas: esta só se reconhece pelo texto.
@@ -65,7 +77,9 @@ export function explain(error) {
     return 'Quase nada da peça encosta na mesa, e a primeira camada ficou vazia. Marque “Apoiar na maior face plana”, se a opção aparecer, ou “Usar suporte”. Se não resolver, gire o modelo e exporte de novo.'
   switch (error.code) {
     case OUT_OF_MEMORY:
-      return 'Faltou memória neste aparelho. Feche outras abas e tente com menos cópias, ou use um computador.'
+      return noMemory
+    case CRASHED:
+      return 'O motor parou ou não informou o tempo e o peso. Tente de novo ou use o fatiador do computador para esta peça.'
     case -6:
       return 'O motor não conseguiu usar a malha. Repare o modelo e exporte de novo.'
     case -50:
@@ -97,7 +111,7 @@ export const grams = (/** @type {number} */ n) =>
 export const profileName = (support) => `${PROFILE.name}${support ? ', com suporte' : ''}`
 
 /** O texto curto para levar a outro programa. @param {import('./estimate.js').Estimate} estimate */
-export const summary = ({ seconds, grams, copies, support, warnings }) =>
+export const summary = ({ seconds, grams, copies, support, warnings, piece }) =>
   [
     `fatia-aberta: ${FORMAT}`,
     `segundos: ${Math.round(seconds)}`,
@@ -110,4 +124,8 @@ export const summary = ({ seconds, grams, copies, support, warnings }) =>
         .map((w) => w.code)
         .join(', ') || 'nenhum'
     }`,
+    `medidas: ${piece.size.map((n) => n.toFixed(2)).join(' x ')}`,
+    `triangulos: ${piece.triangles}`,
+    `posicao: ${piece.flat ? 'maior-face' : 'salva'}`,
+    `malha: ${piece.code}`,
   ].join('\n')
