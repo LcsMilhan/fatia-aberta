@@ -220,6 +220,9 @@ const br = (/** @type {number} */ n) => n.toLocaleString('pt-BR', { maximumFract
 /** @param {number} low @param {number} high @param {string} [unit] */
 const between = (low, high, unit) => `Use de ${br(low)} a ${br(high)}${unit ? ` ${unit}` : ''}.`
 
+/** Letras de qualquer alfabeto, números e sinais: o nome vai para o texto copiado e é lido por outro programa. */
+const plain = /^[\p{L}\p{N}\p{P}\p{S} ]+$/u
+const tidy = (/** @type {string | undefined} */ name) => (name ?? '').trim().normalize('NFC')
 /** O que falta e o que não serve, campo a campo. @param {Custom} profile */
 export function check({ values, reviewed }) {
   /** @type {Record<string, string>} */
@@ -230,6 +233,8 @@ export function check({ values, reviewed }) {
     const value = (values[id] ?? '').trim()
     if (!value) missing.push(label)
     else if (long && value.length > long) errors[id] = `Use até ${long} letras.`
+    else if (long && !plain.test(tidy(value)))
+      errors[id] = 'Use só letras, números e sinais comuns.'
     else if (options && !Object.hasOwn(options, value)) errors[id] = 'Escolha uma opção da lista.'
     else if (range) {
       const typed = Number(value)
@@ -297,7 +302,7 @@ export function toPrinter({ id, version, values, base: origin }, base) {
   return {
     ...{ id, revision: version, custom: JSON.stringify(values) },
     origin: origin ? `${origin.id} r${origin.revision}` : 'nenhuma',
-    ...{ maker: values.maker ?? '', model: values.model ?? '' },
+    ...{ maker: tidy(values.maker), model: tidy(values.model) },
     ...{ nozzle: n('nozzle'), material: values.material ?? '', filament: values.material ?? '' },
     ...{ layer: n('layer'), walls: n('walls'), infill: n('infill') },
     tree: values.support === 'tree(auto)',

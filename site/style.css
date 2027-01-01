@@ -159,6 +159,17 @@ label {
 }
 select {
   width: auto;
+  /* Com a aparência nativa, o Safari do computador ignora a altura e deixa a lista baixa demais. */
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--soft) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--soft) 50%);
+  background-position:
+    right 1.15rem center,
+    right 0.8rem center;
+  background-size: 0.36rem 0.36rem;
+  background-repeat: no-repeat;
 }
 #printer {
   width: 100%;

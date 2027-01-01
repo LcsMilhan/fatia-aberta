@@ -618,7 +618,8 @@ saveCopy.addEventListener('click', () => {
   link.download = 'perfis-fatia-aberta.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-  $('own-copied').textContent = 'Cópia salva. Abra o arquivo no outro aparelho.'
+  $('own-copied').textContent =
+    'Cópia salva. No outro aparelho, escolha “Minha impressora não aparece” e abra o arquivo.'
 })
 /** @type {HTMLInputElement} */
 const copyFile = $('own-open')

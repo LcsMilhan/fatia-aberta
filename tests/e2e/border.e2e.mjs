@@ -41,7 +41,7 @@ async function printed(page, mesh, centers) {
       const { engine } = await start({ signal: new AbortController().signal })
       const model = measure(Float32Array.from(mesh))
       const { gcode, warnings } = await engine.slice(place(model, centers, bed), {
-        profile: { ...printer, presets: () => presetsOf(printer) },
+        profile: { ...printer, presets: () => presetsOf(printer.id) },
         support: true,
       })
       engine.close()

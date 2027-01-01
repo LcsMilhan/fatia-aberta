@@ -13,7 +13,7 @@ const values = {
   ...{ firstSpeed: '40', travelSpeed: '250', acceleration: '3000', outerAcceleration: '1500' },
   ...{ maxSpeed: '300', maxAccelerationX: '5000', maxAccelerationY: '4000' },
 }
-const list = (page) => page.getByLabel('Sua impressora')
+const list = (page) => page.getByLabel('Sua impressora', { exact: true })
 const run = (page) => page.getByRole('button', { name: 'Calcular' })
 const probe = (page) => page.getByRole('button', { name: 'Testar no motor' })
 const status = (page) => page.locator('#own-status')
@@ -153,14 +153,17 @@ test('a cópia leva os perfis a outro aparelho, e apagar pede dois toques', asyn
 }) => {
   await create(page, 'creality-k1-0.4-pla-0.20')
   await type(page, { maker: 'Minha', model: 'K1 mexida', x: '' })
-  await page.getByText('Levar meus perfis a outro aparelho').click()
+  await page.getByText('Salvar ou abrir uma cópia dos meus perfis').click()
   const saved = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Salvar cópia' }).click()
   const file = await (await saved).path()
 
   const other = await browser.newPage({ storageState: { cookies: [], origins: [] } })
   await other.goto('/')
-  await other.getByText('Levar meus perfis a outro aparelho').click()
+  // Quem usa uma impressora da lista não vê a parte dos perfis.
+  await expect(other.locator('#own-copy')).toBeHidden()
+  await list(other).selectOption({ label: 'Minha impressora não aparece' })
+  await other.getByText('Salvar ou abrir uma cópia dos meus perfis').click()
   await other.getByLabel('Abrir cópia').setInputFiles({
     ...{ name: 'outro.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') },
   })

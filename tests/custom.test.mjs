@@ -158,6 +158,16 @@ test('os limites físicos e as combinações impossíveis são recusados no camp
   }
 })
 
+test('o nome da impressora não leva controle nem inversão da leitura', () => {
+  const named = (/** @type {string} */ model) => check(typed(blank('p'), { ...own, model }))
+  for (const model of ['Ender‑3 São José (2ª) + Ø', 'プリンター', ' K1 '])
+    assert.equal(named(model).errors.model, undefined, model)
+  for (const model of ['K1\u202Er', 'K1\u0007', 'K1\n2'])
+    assert.equal(named(model).errors.model, 'Use só letras, números e sinais comuns.')
+  const spaced = typed(blank('p'), { ...own, model: ' Sa\u0303o 1 ' })
+  assert.equal(toPrinter(spaced, null).model, 'S\u00e3o 1')
+})
+
 test('o perfil só calcula depois de aceito pelo motor, na versão em que foi aceito', () => {
   const ready = reviewed(typed(blank('proprio-0000000a'), own))
   const good = accept(ready, { ok: true })
