@@ -42,7 +42,8 @@ O texto não leva nome de arquivo, modelo nem G-code. O código da malha não pe
 
 | Código | Sentido |
 |---|---|
-| `mesa-quente` | A mesa a 65 °C é quente para PLA numa impressora fechada. Aparece sempre neste perfil |
+| `mesa-quente` | A mesa do perfil é quente para PLA numa impressora fechada. Aparece sempre nas impressoras da Bambu Lab |
+| `ajuste-do-perfil` | O motor limitou ou ignorou um valor do perfil de fábrica que a impressora não usa |
 | `falta-suporte` | Há partes sem apoio, e o cálculo foi feito sem suporte |
 | `camadas-vazias` | Partes soltas ou finas demais para o bico |
 | `caminhos-cruzados` | Os caminhos de duas peças se cruzam |

@@ -1,0 +1,107 @@
+[
+  { "maker": "Bambu Lab", "model": "A1", "folder": "bambu-a1-0.4-pla-0.20" },
+  {
+    "maker": "Bambu Lab",
+    "model": "A1 mini",
+    "vendor": "BBL",
+    "machine": "Bambu Lab A1 mini 0.4 nozzle",
+    "process": "0.20mm Standard @BBL A1M",
+    "filament": "Bambu PLA Basic @BBL A1M"
+  },
+  {
+    "maker": "Bambu Lab",
+    "model": "P1S",
+    "vendor": "BBL",
+    "machine": "Bambu Lab P1S 0.4 nozzle",
+    "process": "0.20mm Standard @BBL X1C",
+    "filament": "Bambu PLA Basic @BBL X1C"
+  },
+  {
+    "maker": "Bambu Lab",
+    "model": "X1 Carbon",
+    "vendor": "BBL",
+    "machine": "Bambu Lab X1 Carbon 0.4 nozzle",
+    "process": "0.20mm Standard @BBL X1C",
+    "filament": "Bambu PLA Basic @BBL X1C"
+  },
+  {
+    "maker": "Creality",
+    "model": "Ender-3 V2",
+    "vendor": "Creality",
+    "machine": "Creality Ender-3 V2 0.4 nozzle",
+    "process": "0.20mm Standard @Creality Ender3V2",
+    "filament": "CR-PLA @Ender-3 V2-all"
+  },
+  {
+    "maker": "Creality",
+    "model": "Ender-3 V3",
+    "vendor": "Creality",
+    "machine": "Creality Ender-3 V3 0.4 nozzle",
+    "process": "0.20mm Standard @Creality Ender-3 V3",
+    "filament": "Generic PLA @Ender-3 V3-all"
+  },
+  {
+    "maker": "Creality",
+    "model": "Ender-3 V3 KE",
+    "vendor": "Creality",
+    "machine": "Creality Ender-3 V3 KE 0.4 nozzle",
+    "process": "0.20mm Standard @Creality Ender3V3KE",
+    "filament": "Generic PLA @Creality Ender-3V3-all"
+  },
+  {
+    "maker": "Creality",
+    "model": "Ender-3 V3 SE",
+    "vendor": "Creality",
+    "machine": "Creality Ender-3 V3 SE 0.4 nozzle",
+    "process": "0.20mm Standard @Creality Ender3V3SE 0.4",
+    "filament": "Generic PLA @Creality Ender-3V3-all"
+  },
+  {
+    "maker": "Creality",
+    "model": "Hi",
+    "vendor": "Creality",
+    "machine": "Creality Hi 0.4 nozzle",
+    "process": "0.20mm Standard @Creality Hi",
+    "filament": "Generic PLA @Creality Hi-all"
+  },
+  {
+    "maker": "Creality",
+    "model": "K1",
+    "vendor": "Creality",
+    "machine": "Creality K1 (0.4 nozzle)",
+    "process": "0.20mm Standard @Creality K1 (0.4 nozzle)",
+    "filament": "Generic PLA HF @Creality"
+  },
+  {
+    "maker": "Elegoo",
+    "model": "Centauri Carbon",
+    "vendor": "Elegoo",
+    "machine": "Elegoo Centauri Carbon 0.4 nozzle",
+    "process": "0.20mm Standard @Elegoo CC 0.4 nozzle",
+    "filament": "Elegoo PLA @ECC"
+  },
+  {
+    "maker": "Elegoo",
+    "model": "Neptune 4",
+    "vendor": "Elegoo",
+    "machine": "Elegoo Neptune 4 0.4 nozzle",
+    "process": "0.20mm Standard @Elegoo N4 0.4 nozzle",
+    "filament": "Elegoo PLA @EN4 Series"
+  },
+  {
+    "maker": "Anycubic",
+    "model": "Kobra 2 Neo",
+    "vendor": "Anycubic",
+    "machine": "Anycubic Kobra 2 Neo 0.4 nozzle",
+    "process": "0.20mm Standard @Anycubic Kobra 2 Neo 0.4 nozzle",
+    "filament": "Anycubic PLA @Anycubic Kobra 2 Neo 0.4 nozzle"
+  },
+  {
+    "maker": "Anycubic",
+    "model": "Kobra S1",
+    "vendor": "Anycubic",
+    "machine": "Anycubic Kobra S1 0.4 nozzle",
+    "process": "0.20mm Standard @Anycubic Kobra S1 0.4 nozzle",
+    "filament": "Anycubic PLA @Anycubic Kobra S1 0.4 nozzle"
+  }
+]

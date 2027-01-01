@@ -41,8 +41,26 @@
     <main>
       <noscript><p class="alert">Esta página precisa do JavaScript ligado para calcular.</p></noscript>
       <form id="form" novalidate>
+        <section aria-labelledby="step-printer">
+          <h2 id="step-printer">1. Impressora</h2>
+          <label for="printer">Sua impressora</label>
+          <select id="printer" aria-describedby="printer-hint">
+            <option value="">Escolha na lista</option>
+          </select>
+          <p id="printer-hint" class="hint">
+            Procure pelo fabricante e pelo modelo exato. Nomes parecidos são impressoras diferentes.
+          </p>
+          <div id="profile" hidden>
+            <dl class="facts" id="profile-facts"></dl>
+            <p id="profile-hint" class="hint"></p>
+            <div class="check">
+              <input type="checkbox" id="mine" />
+              <label for="mine" id="mine-label">É a minha impressora</label>
+            </div>
+          </div>
+        </section>
         <section aria-labelledby="step-file">
-          <h2 id="step-file">1. Modelo</h2>
+          <h2 id="step-file">2. Modelo</h2>
           <div class="drop" id="drop">
             <input
               type="file"
@@ -66,8 +84,9 @@
             <ul id="model-notes" class="notes"></ul>
             <h3>Posição e tamanho</h3>
             <p id="flat-hint" class="hint"></p>
-            <canvas id="view" width="720" height="460" role="img"></canvas>
-            <div class="camera">
+            <p id="no-bed" class="hint">Escolha a impressora para ver a peça na mesa dela.</p>
+            <canvas id="view" width="720" height="460" role="img" hidden></canvas>
+            <div class="camera" id="camera-row" hidden>
               <label for="camera">Desenho</label>
               <select id="camera" aria-describedby="camera-hint">
                 <option value="mesa">Mesa inteira</option>
@@ -122,14 +141,7 @@
           </div>
         </section>
         <section aria-labelledby="step-print">
-          <h2 id="step-print">2. Impressão</h2>
-          <dl class="facts">
-            <div><dt>Impressora</dt><dd>Bambu Lab A1</dd></div>
-            <div><dt>Bico</dt><dd>0,4 mm</dd></div>
-            <div><dt>Material</dt><dd>PLA</dd></div>
-            <div><dt>Camada</dt><dd>0,20 mm</dd></div>
-          </dl>
-          <p class="hint">Por enquanto, este é o único perfil conferido. Preenchimento de 15% e 2 paredes.</p>
+          <h2 id="step-print">3. Cópias e suporte</h2>
           <div class="fields">
             <div>
               <label for="copies">Cópias na mesa</label>
@@ -148,15 +160,12 @@
             <div class="check">
               <input type="checkbox" id="support" aria-describedby="support-hint" />
               <label for="support">Usar suporte</label>
-              <p id="support-hint" class="hint">
-                Em árvore, nas partes sem apoio. Com suporte, o tempo pode sair até 14% maior que o do
-                fatiador do computador.
-              </p>
+              <p id="support-hint" class="hint"></p>
             </div>
           </div>
         </section>
         <section aria-labelledby="step-result">
-          <h2 id="step-result">3. Estimativa</h2>
+          <h2 id="step-result">4. Estimativa</h2>
           <p id="unsupported" class="alert" role="alert" hidden></p>
           <p id="download" class="hint">Na primeira vez, o cálculo baixa o motor: cerca de 4 MB.</p>
           <div class="actions">

@@ -2,6 +2,7 @@
 import { deadline } from './deadline.js'
 import { CRASHED, EngineError, OUT_OF_MEMORY, start } from './engine.js'
 import { place } from './plate.js'
+import { presetsOf } from './profile.js'
 
 /** Limite de cada cálculo, sem contar o download do motor, em ms. */
 export const LIMIT = 60_000
@@ -13,7 +14,7 @@ export class Cancelled extends Error {}
 /** @typedef {{ name: 'salva' | 'maior-face' | 'ajustada', turn: import('./pose.js').Turn, scale: number }} Pose A posição e o tamanho: 1 é o do arquivo. */
 /** @typedef {{ code: string, size: number[], triangles: number, pose: Pose }} Piece A peça calculada. */
 /** @typedef {{ variant: 'mt' | 'st', attempt: number, ms: number, startMs: number, heap: number | null, repeated?: boolean }} Run */
-/** @typedef {{ seconds: number, grams: number, copies: number, support: boolean, warnings: import('./engine.js').Warning[], piece: Piece, run: Run }} Estimate */
+/** @typedef {{ printer: import('./profile.js').Printer, seconds: number, grams: number, copies: number, support: boolean, warnings: import('./engine.js').Warning[], piece: Piece, run: Run }} Estimate */
 
 const positive = (/** @type {unknown} */ n) =>
   typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null
@@ -23,18 +24,26 @@ export function createEstimator() {
   let engine = null
   // Uma falta de memória com várias linhas se repetiria: o modo de uma linha vale até recarregar.
   let single = false
-  /** O que já foi calculado nesta visita. O perfil e o motor são sempre os mesmos dela. */
+  /** O que já foi calculado nesta visita. O motor é sempre o mesmo dela. */
   /** @type {Map<string, Estimate>} */
   const known = new Map()
 
   /**
-   * @param {{ model: import('./stl.js').Model, pose: Pose, centers: [number, number][], support: boolean }} job
+   * @param {{ printer: import('./profile.js').Printer, model: import('./stl.js').Model, pose: Pose, centers: [number, number][], support: boolean }} job
    * @param {{ signal: AbortSignal, onStage: (stage: Stage) => void }} options
    * @returns {Promise<Estimate>}
    */
-  return async function estimate({ model, pose, centers, support }, { signal, onStage }) {
+  return async function estimate({ printer, model, pose, centers, support }, { signal, onStage }) {
     const { code, size, triangles } = model
-    const key = [code, pose.turn, pose.scale, centers.length, support].join()
+    const key = [
+      printer.id,
+      printer.revision,
+      code,
+      pose.turn,
+      pose.scale,
+      centers.length,
+      support,
+    ].join()
     const same = known.get(key)
     if (same) return { ...same, run: { ...same.run, repeated: true } }
     let budget = LIMIT
@@ -61,7 +70,8 @@ export function createEstimator() {
       const clock = deadline(budget, () => now.close(new TimedOut()))
       const from = performance.now()
       try {
-        const result = await now.slice(place(model, centers), {
+        const result = await now.slice(place(model, centers, printer.bed), {
+          profile: { ...printer, presets: () => presetsOf(printer) },
           support,
           onProgress: ({ percent }) => onStage({ kind: 'slice', percent }),
         })
@@ -72,6 +82,7 @@ export function createEstimator() {
           throw new EngineError('O motor não informou o tempo ou o peso.', CRASHED)
         /** @type {Estimate} */
         const estimate = {
+          printer,
           seconds,
           grams,
           copies: centers.length,

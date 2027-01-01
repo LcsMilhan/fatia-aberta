@@ -158,6 +158,16 @@ label {
 select {
   width: auto;
 }
+#printer {
+  width: 100%;
+}
+label[for="printer"] {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+#profile > .check {
+  margin-top: 0.75rem;
+}
 #view {
   display: block;
   width: 100%;

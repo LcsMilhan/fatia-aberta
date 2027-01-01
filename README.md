@@ -2,7 +2,7 @@
 
 Estima o tempo de impressão e o peso de filamento de um STL, direto no navegador. Gratuita, sem conta e de código aberto.
 
-**Primeira versão.** Atende à Bambu Lab A1 com bico de 0,4 mm, PLA e camada de 0,20 mm. Em teste em <https://fatia-aberta.pages.dev>. Também roda no seu computador, como explicado abaixo.
+**Primeira versão.** Atende a 14 impressoras da Bambu Lab, Creality, Elegoo e Anycubic, com bico de 0,4 mm, PLA e camada de 0,20 mm. Em teste em <https://fatia-aberta.pages.dev>. Também roda no seu computador, como explicado abaixo.
 
 ## O que ela faz
 
@@ -55,6 +55,7 @@ O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12
 | `site/perfis/` | Perfil de impressão, com a origem de cada arquivo |
 | `site/_headers` | Cabeçalhos da hospedagem |
 | `arte/` | Originais do símbolo e da imagem de compartilhar. As versões do site saem de `tools/art.mjs` |
+| `site/profile.js`, `perfis/` | Lista de impressoras e o perfil de cada uma. `tools/profiles.mjs` gera a pasta a partir do pacote de perfis do motor |
 | `engine/engine.json` | Versão do motor, endereço e SHA-256 |
 | `tools/` | Baixa o motor, monta `dist/` e serve no computador |
 | `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md), [hospedagem](docs/hospedagem.md) e [arte](docs/arte.md) |

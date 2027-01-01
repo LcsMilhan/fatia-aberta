@@ -28,7 +28,11 @@ for (const colorScheme of ['light', 'dark'])
       await page.getByText('Detalhes do cálculo').click()
       expect(await overflow(page)).toEqual({ page: 0, out: [] })
       const small = await page.evaluate(() =>
-        [...document.querySelectorAll('button, summary, .button, input:not([type=file]), footer a')]
+        [
+          ...document.querySelectorAll(
+            'button, summary, .button, select, input:not([type=file]), footer a',
+          ),
+        ]
           .filter((e) => e.checkVisibility() && Math.min(e.offsetHeight, e.offsetWidth) < 24)
           .map((e) => e.id || e.textContent),
       )
@@ -43,8 +47,10 @@ test('o fluxo inteiro funciona só com o teclado', async ({ page, browserName })
   // No WebKit do Mac, o Tab só passa por botões com a tecla Option.
   const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'
   await page.goto('/')
-  await page.keyboard.press(tab)
-  await expect(page.locator('#file')).toBeFocused()
+  for (const id of ['printer', 'mine', 'file']) {
+    await page.keyboard.press(tab)
+    await expect(page.locator(`#${id}`)).toBeFocused()
+  }
   const outlined = await page.locator('.button').evaluate((e) => getComputedStyle(e).outlineStyle)
   expect(outlined).toBe('solid')
   const chooser = page.waitForEvent('filechooser')

@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { arrange } from '../../site/plate.js'
-import { bed } from '../cases.mjs'
+import { PRINTERS } from '../../site/profile.js'
+import { bed as area } from '../cases.mjs'
 import { loft, stl } from '../mesh.mjs'
 import { calculate, read } from './page.mjs'
+
+/** A Bambu Lab A1, em que o suporte foi medido. */
+const bed = { ...area, blocked: [] }
+const [{ id }] = PRINTERS
 
 const box = (x, y, z) => [
   [-x / 2, -y / 2, z],
@@ -27,13 +32,18 @@ async function printed(page, mesh, centers) {
   )
   await page.goto('/')
   return page.evaluate(
-    async ({ mesh, centers }) => {
+    async ({ mesh, centers, id, bed }) => {
       const { start } = await import('/engine.js')
       const { place } = await import('/plate.js')
       const { measure } = await import('/stl.js')
+      const { presetsOf, printerOf } = await import('/profile.js')
+      const printer = printerOf(id)
       const { engine } = await start({ signal: new AbortController().signal })
       const model = measure(Float32Array.from(mesh))
-      const { gcode, warnings } = await engine.slice(place(model, centers), { support: true })
+      const { gcode, warnings } = await engine.slice(place(model, centers, bed), {
+        profile: { ...printer, presets: () => presetsOf(printer) },
+        support: true,
+      })
       engine.close()
       const text = typeof gcode === 'string' ? gcode : new TextDecoder().decode(gcode)
       const at = { X: 0, Y: 0 }
@@ -54,7 +64,7 @@ async function printed(page, mesh, centers) {
       }
       return { reach, warnings: warnings.map((w) => w.kind) }
     },
-    { mesh, centers },
+    { mesh, centers, id, bed },
   )
 }
 
@@ -85,11 +95,13 @@ test('o suporte cabe na peça que ocupa a mesa de ponta a ponta', async ({ page 
 
 test('o suporte de uma cópia não entra na outra, ou a recusa diz o que fazer', async ({ page }) => {
   const size = [60, 16, 15]
-  const { reach, warnings } = await printed(page, table(60, 16), arrange(size, 2, true))
+  const { reach, warnings } = await printed(page, table(60, 16), arrange(size, 2, true, bed))
   expect(Object.keys(reach)).toContain('Support')
   expect(warnings).not.toContain('gcode_overlap')
   // Com a mesa cheia elas ficam mais perto. Aqui os suportes se cruzam, e o motor não aceita.
-  const refused = await printed(page, table(60, 16), arrange(size, 2)).catch((e) => e.message)
+  const refused = await printed(page, table(60, 16), arrange(size, 2, false, bed)).catch(
+    (e) => e.message,
+  )
   expect(refused).toContain('gcode path conflicts')
   expect(
     await page.evaluate(async () => {

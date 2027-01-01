@@ -70,9 +70,12 @@ test('N4 e N5: o motor recusa peça fora da mesa e cópias sobrepostas', async (
     const cube = measure(
       readStl(new TextEncoder().encode([...lines, 'endsolid'].join('\n')).buffer),
     )
+    const { presetsOf, PRINTERS } = await import('/profile.js')
+    const [printer] = PRINTERS
+    const profile = { ...printer, presets: () => presetsOf(printer) }
     const { engine } = await start({ signal: new AbortController().signal })
     const refused = (centers) =>
-      engine.slice(place(cube, centers), { support: false }).then(
+      engine.slice(place(cube, centers, printer.bed), { profile, support: false }).then(
         () => 'aceitou',
         (error) => `${error.code} ${explain(error)}`,
       )

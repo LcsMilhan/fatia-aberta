@@ -19,5 +19,6 @@ THIRD-PARTY-NOTICES.md dele. O SOURCE.md traz o endereço do código-fonte exato
 
 Perfil de impressão
 
-Os arquivos de site/perfis vêm do OrcaSlicer 2.5.5, AGPL-3.0, com as mudanças descritas no README.md
-de cada pasta.
+Os arquivos de site/perfis vêm do OrcaSlicer, AGPL-3.0. O da Bambu Lab A1 é da versão 2.5.5, e os
+demais, do pacote de perfis do Muon3D 0.6.0-m1.9. O README.md de cada pasta diz a origem exata e o que
+mudou.

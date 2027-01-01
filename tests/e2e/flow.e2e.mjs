@@ -36,7 +36,7 @@ test('mostra as medidas, os avisos e nunca fala com outro endereço', async ({ p
   await read(page)
   await expect(page.locator('#time')).toHaveText('37 min 24 s')
   await expect(page.locator('#weight')).toHaveText('21,60 g')
-  await expect(page.locator('#warnings')).toContainText('A mesa a 65 °C é quente para PLA')
+  await expect(page.locator('#warnings')).toContainText('A mesa deste perfil é quente para PLA')
   await expect(page.getByRole('heading', { name: 'Resultado da mesa' })).toBeFocused()
   expect(outside).toEqual([])
   expect(broken).toEqual([])

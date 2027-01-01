@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { ENGINE, EngineError, PROFILE, StartError } from '../site/engine.js'
+import { ENGINE, EngineError, StartError } from '../site/engine.js'
 import { SAVED, turned } from '../site/pose.js'
-import { duration, explain, readWarnings, summary } from '../site/report.js'
+import { PRINTERS } from '../site/profile.js'
+import { duration, explain, gapText, prepText, readWarnings, summary } from '../site/report.js'
 import { headersFor, parseHeaders } from '../tools/headers.mjs'
 
 const text = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -12,6 +13,8 @@ const run = { variant: /** @type {const} */ ('mt'), attempt: 1, ms: 1, startMs: 
 const pose = { name: 'salva', turn: SAVED, scale: 1 }
 const piece = { code: '0123456789ab', size: [90, 60.004, 35.5], triangles: 28, pose }
 
+const [printer] = PRINTERS
+
 test('o texto para copiar segue o formato 1', () => {
   const warnings = [
     { kind: 'need_support_on', message: 'x' },
@@ -19,7 +22,16 @@ test('o texto para copiar segue o formato 1', () => {
     { kind: 'need_support_on', message: 'y' },
   ]
   assert.equal(
-    summary({ seconds: 4900, grams: 20.8, copies: 2, support: true, warnings, piece, run }),
+    summary({
+      printer,
+      seconds: 4900,
+      grams: 20.8,
+      copies: 2,
+      support: true,
+      warnings,
+      piece,
+      run,
+    }),
     [
       'fatia-aberta: 1',
       'segundos: 4900',
@@ -36,7 +48,7 @@ test('o texto para copiar segue o formato 1', () => {
   )
   const posed = (/** @type {Partial<import('../site/estimate.js').Pose>} */ change) =>
     summary({
-      ...{ seconds: 1, grams: 1, copies: 1, support: false, warnings: [], run },
+      ...{ printer, seconds: 1, grams: 1, copies: 1, support: false, warnings: [], run },
       piece: { ...piece, pose: { ...pose, ...change } },
     })
   assert.match(
@@ -94,7 +106,11 @@ test('a duração é escrita por extenso', () => {
 test('página, motor, perfil e cabeçalhos citam a mesma versão', () => {
   const { version } = JSON.parse(text('engine/engine.json'))
   assert.equal(version, ENGINE.version)
-  assert.ok(text(`site/perfis/${PROFILE.id}/README.md`).includes(`revisão ${PROFILE.revision}`))
+  for (const { id, revision } of PRINTERS)
+    assert.ok(text(`site/perfis/${id}/README.md`).includes(`revisão ${revision}`), id)
+  // A licença dá direito à fonte de cada perfil distribuído.
+  for (const { id } of PRINTERS)
+    assert.ok(text('site/licencas/index.html').includes(`/perfis/${id}/machine.json`), id)
   const versions = (path) => new Set(text(path).match(/\d+\.\d+\.\d+-m[\d.]*\d/g))
   assert.deepEqual([...versions('site/_headers')], [version])
   assert.deepEqual([...versions('site/licencas/index.html')], [version])
@@ -108,4 +124,34 @@ test('os cabeçalhos liberam as várias linhas e fecham a página em si mesma', 
   assert.match(home['Content-Security-Policy'], /connect-src 'self';/)
   assert.equal(home['Cache-Control'], undefined)
   assert.match(headersFor(rules, '/motor/1/a.wasm')['Cache-Control'], /immutable/)
+})
+
+test('a página diz quanto o tempo de cada impressora se afasta do fatiador do computador', () => {
+  assert.equal(gapText([0, 4]), 'até 4% maior que no OrcaSlicer do computador')
+  assert.equal(gapText([-5, 2]), 'até 5% menor ou até 2% maior que no OrcaSlicer do computador')
+  assert.equal(gapText([-1, 1]), 'quase igual ao do OrcaSlicer do computador')
+  const cases = JSON.parse(text('tests/printers.json'))
+  assert.deepEqual(
+    Object.keys(cases),
+    PRINTERS.map((p) => p.id),
+  )
+  // Uma impressora só entra na lista se o peso acompanha o do OrcaSlicer, e o tempo fica perto.
+  for (const { id, gap } of PRINTERS) {
+    for (const [name, [, grams, , reference]] of Object.entries(cases[id].cases))
+      assert(Math.abs(grams / reference - 1) < 0.02, `${id} ${name}`)
+    assert(Math.min(...gap.plain, ...gap.support) >= -12, id)
+    assert(Math.max(...gap.plain, ...gap.support) <= 17, id)
+  }
+})
+
+test('o tempo diz se conta a preparação da impressora', () => {
+  assert.match(prepText(375), /inclui cerca de 6 minutos/)
+  assert.match(prepText(49), /quase não conta o aquecimento/)
+})
+
+test('o ajuste que o motor já corrigiu não aparece em inglês', () => {
+  const message = "The jerk setting exceeds the printer's maximum jerk (machine_max_jerk_x)."
+  const [read] = readWarnings([{ kind: 'validation', message }])
+  assert.equal(read.code, 'ajuste-do-perfil')
+  assert.equal(readWarnings([{ kind: 'validation', message: 'Other' }])[0].code, 'validation')
 })

@@ -3,11 +3,6 @@
 import { deadline } from './deadline.js'
 
 export const ENGINE = { name: 'Muon3D', version: '0.6.0-m1.9' }
-export const PROFILE = {
-  id: 'bambu-a1-0.4-pla-0.20',
-  revision: 1,
-  name: 'Bambu Lab A1, bico de 0,4 mm, PLA, camada de 0,20 mm',
-}
 
 /** Tempo sem chegar nada antes de desistir de um início, em ms. */
 const SILENCE = 20_000
@@ -40,6 +35,7 @@ export const supported = () =>
 /** @typedef {{ percent: number, message: string }} Progress */
 /** @typedef {{ stats: { printTimeSeconds: number | null, filamentG: number | null }, warnings: Warning[], heapBytes?: number }} SliceResult */
 /** @typedef {Record<string, string | string[]>} Config */
+/** @typedef {{ id: string, revision: number, plate: string, presets: () => Promise<any[]> }} Profile Máquina, processo e filamento, na ordem de `presets`. */
 /** @typedef {Awaited<ReturnType<typeof open>>} Engine */
 
 const load = async (/** @type {string} */ path) => {
@@ -73,16 +69,10 @@ async function open({ variant, signal, onDownload }) {
   either.addEventListener('abort', abort)
   try {
     const base = `./motor/${ENGINE.version}/`
-    const files = Promise.all([
-      load(`${base}manifest.json`),
-      ...['machine', 'process', 'filament'].map((type) =>
-        load(`./perfis/${PROFILE.id}/${type}.json`),
-      ),
-    ])
     const stopped = new Promise((_, reject) => {
       either.addEventListener('abort', () => reject(either.reason))
     })
-    const [manifest, ...presets] = await Promise.race([files, stopped])
+    const manifest = await Promise.race([load(`${base}manifest.json`), stopped])
     watch.restart()
     const started = new Worker(new URL(`${base}${manifest.host.file}`, import.meta.url), {
       type: 'module',
@@ -125,12 +115,23 @@ async function open({ variant, signal, onDownload }) {
       })
     await ask('hello', { protocol: { major: 2 }, client: { name: 'fatia-aberta', version: '1' } })
     await ask('load', { variant })
-    // O perfil é de um OrcaSlicer mais novo que o do motor, que traduz os nomes que mudaram.
-    const normal = await ask('profiles.normalize', {
-      presets: presets.map((/** @type {any} */ config) => ({ type: config.type, config })),
-    })
-    /** @type {Config[]} */
-    const [machine, process, filament] = normal.presets.map((/** @type {any} */ p) => p.config)
+    /** O perfil pronto para o motor, lido uma vez só. */
+    /** @type {Map<string, Config[]>} */
+    const profiles = new Map()
+    /** @param {Profile} profile @returns {Promise<Config[]>} */
+    const configs = async ({ id, revision, presets }) => {
+      const key = `${id} r${revision}`
+      let found = profiles.get(key)
+      if (!found) {
+        // O perfil pode ser de um OrcaSlicer mais novo que o do motor, que traduz os nomes que mudaram.
+        const normal = await ask('profiles.normalize', {
+          presets: (await presets()).map((config) => ({ type: config.type, config })),
+        })
+        found = normal.presets.map((/** @type {any} */ p) => p.config)
+        profiles.set(key, /** @type {Config[]} */ (found))
+      }
+      return /** @type {Config[]} */ (found)
+    }
     watch.stop()
     ready = true
     return {
@@ -138,18 +139,19 @@ async function open({ variant, signal, onDownload }) {
       alive: () => worker !== null,
       /**
        * Fatia uma mesa. As malhas já vêm no lugar e são entregues ao motor, sem cópia.
-       * @param {Float32Array[]} pieces @param {{ support: boolean, onProgress?: (p: Progress) => void }} options
+       * @param {Float32Array[]} pieces @param {{ profile: Profile, support: boolean, onProgress?: (p: Progress) => void }} options
        * @returns {Promise<SliceResult>}
        */
-      slice: (pieces, { support, onProgress }) =>
-        ask(
+      slice: async (pieces, { profile, support, onProgress }) => {
+        const [machine, process, filament] = await configs(profile)
+        return ask(
           'slice',
           {
             configs: {
               machine,
               process: {
                 ...process,
-                curr_bed_type: 'Textured PEI Plate',
+                curr_bed_type: profile.plate,
                 enable_support: support ? '1' : '0',
               },
               filaments: [filament],
@@ -161,7 +163,8 @@ async function open({ variant, signal, onDownload }) {
             output: { toolpaths: false },
           },
           { transfer: pieces.map((p) => /** @type {ArrayBuffer} */ (p.buffer)), onProgress },
-        ),
+        )
+      },
       close: (
         reason = /** @type {unknown} */ (new EngineError('O motor foi encerrado.', CRASHED)),
       ) => end(reason),

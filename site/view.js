@@ -14,7 +14,7 @@ const channels = (color) =>
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ solid: Solid, centers: [number, number][], bed: { x: number, y: number, z: number }, camera: Camera }} scene
+ * @param {{ solid: Solid, centers: [number, number][], bed: import('./profile.js').Bed, camera: Camera }} scene
  */
 export function draw(canvas, { solid, centers, bed, camera }) {
   const context = canvas.getContext('2d')
@@ -82,6 +82,21 @@ export function draw(canvas, { solid, centers, bed, camera }) {
       [bed.x / 2, n - bed.y / 2, 0],
     ])
     context.stroke()
+  }
+  // Onde a impressora não imprime.
+  context.fillStyle = style.color
+  context.globalAlpha = 0.35
+  for (const [x0, y0, x1, y1] of bed.blocked) {
+    line(
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ].map(([x, y]) => [x - bed.x / 2, y - bed.y / 2, 0]),
+    )
+    context.closePath()
+    context.fill()
   }
   line(corners)
   context.closePath()

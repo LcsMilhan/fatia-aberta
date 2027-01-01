@@ -1,7 +1,8 @@
 // O que a página diz sobre o resultado, os avisos e as falhas do motor, e o texto para copiar.
-import { CRASHED, ENGINE, EngineError, OUT_OF_MEMORY, PROFILE, StartError } from './engine.js'
+import { CRASHED, ENGINE, EngineError, OUT_OF_MEMORY, StartError } from './engine.js'
 import { TimedOut } from './estimate.js'
 import { angles } from './pose.js'
+import { printerText } from './profile.js'
 
 /** Muda quando uma linha do texto muda de nome, de unidade ou de sentido. Veja docs/formato.md. */
 export const FORMAT = 1
@@ -10,7 +11,7 @@ export const FORMAT = 1
 const known = {
   bed_temperature_too_high_than_filament: {
     code: 'mesa-quente',
-    text: 'A mesa a 65 °C é quente para PLA. Se a impressora estiver numa caixa fechada, abra a tampa ou a porta para o bico não entupir.',
+    text: 'A mesa deste perfil é quente para PLA. Se a impressora for fechada, abra a tampa ou a porta para o bico não entupir.',
   },
   need_support_on: {
     code: 'falta-suporte',
@@ -24,6 +25,11 @@ const known = {
     code: 'camadas-vazias',
     text: 'As primeiras camadas ficaram vazias. Confira se a base do modelo encosta na mesa.',
   },
+  // O motor já calculou com o limite: não há o que corrigir na peça.
+  adjusted: {
+    code: 'ajuste-do-perfil',
+    text: 'O perfil de fábrica pede um ajuste que esta impressora não usa, e o motor o limitou ou ignorou. O tempo e o peso já contam com isso.',
+  },
   gcode_overlap: {
     code: 'caminhos-cruzados',
     text: 'Os caminhos de duas peças se cruzam. Calcule com menos cópias.',
@@ -32,6 +38,9 @@ const known = {
 
 /** Trata do vídeo da impressão, e não da peça, do tempo nem do peso. */
 const ignored = 'not_support_traditional_timelapse'
+
+/** O aviso genérico do motor sobre um valor do perfil que ele mesmo corrige. */
+const adjusted = /exceeds the printer's maximum|precise wall option will be ignored/i
 
 const slug = (/** @type {string} */ kind) =>
   kind
@@ -44,7 +53,7 @@ export function readWarnings(warnings) {
   const out = new Map()
   for (const { kind, message } of warnings) {
     if (kind === ignored) continue
-    const read = known[kind] ?? {
+    const read = known[adjusted.test(message) ? 'adjusted' : kind] ?? {
       code: slug(kind) || 'outro',
       text: `Aviso do motor, em inglês: ${message}`,
     }
@@ -108,20 +117,37 @@ export function duration(seconds) {
 export const grams = (/** @type {number} */ n) =>
   `${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} g`
 
-/** @param {boolean} support */
-export const profileName = (support) => `${PROFILE.name}${support ? ', com suporte' : ''}`
+/** @param {import('./estimate.js').Estimate} estimate */
+export const profileName = ({ printer, support }) =>
+  `${printerText(printer)}${support ? ', com suporte' : ''}`
+
+/** Como o tempo ficou diante do OrcaSlicer de computador nas peças de teste. @param {number[]} gap A menor e a maior diferença, em %. */
+export function gapText([low, high]) {
+  const less = low < -1 ? `até ${-low}% menor` : ''
+  const more = high > 1 ? `até ${high}% maior` : ''
+  const off = [less, more].filter(Boolean).join(' ou ')
+  return off
+    ? `${off} que no OrcaSlicer do computador`
+    : 'quase igual ao do OrcaSlicer do computador'
+}
+
+/** O que o tempo conta antes da peça. A macro de início de algumas impressoras não diz quanto demora. @param {number} prep */
+export const prepText = (prep) =>
+  prep >= 90
+    ? `O tempo inclui cerca de ${Math.round(prep / 60)} minutos de preparação da impressora.`
+    : 'O tempo quase não conta o aquecimento e o nivelamento, porque o perfil não diz quanto eles demoram. Some os da sua impressora.'
 
 /** A escala em porcentagem, com ponto decimal. @param {number} scale */
 const percent = (scale) => +(scale * 100).toFixed(4)
 
 /** O texto curto para levar a outro programa. @param {import('./estimate.js').Estimate} estimate */
-export const summary = ({ seconds, grams, copies, support, warnings, piece }) =>
+export const summary = ({ printer, seconds, grams, copies, support, warnings, piece }) =>
   [
     `fatia-aberta: ${FORMAT}`,
     `segundos: ${Math.round(seconds)}`,
     `gramas por mesa: ${grams.toFixed(2)}`,
     `copias: ${copies}`,
-    `perfil: ${PROFILE.id} r${PROFILE.revision}${support ? ' + suporte' : ''}`,
+    `perfil: ${printer.id} r${printer.revision}${support ? ' + suporte' : ''}`,
     `motor: ${ENGINE.name} ${ENGINE.version}`,
     `avisos: ${
       readWarnings(warnings)

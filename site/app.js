@@ -1,12 +1,15 @@
 import { ENGINE, EngineError, supported } from './engine.js'
 import { Cancelled, createEstimator, TimedOut } from './estimate.js'
-import { arrange, BED, fits, maxCopies } from './plate.js'
+import { arrange, fits, maxCopies } from './plate.js'
 import { facing, SAVED, sameTurn, transform, turned } from './pose.js'
+import { alike, decimal, PRINTERS, printerOf } from './profile.js'
 import {
   duration,
   explain,
+  gapText,
   grams,
   noBrowser,
+  prepText,
   profileName,
   readWarnings,
   summary,
@@ -19,6 +22,10 @@ import { draw } from './view.js'
  * @param {string} id @returns {T}
  */
 const $ = (id) => /** @type {T} */ (document.getElementById(id))
+/** @type {HTMLSelectElement} */
+const printers = $('printer')
+/** @type {HTMLInputElement} */
+const mine = $('mine')
 /** @type {HTMLInputElement} */
 const file = $('file')
 /** @type {HTMLInputElement} */
@@ -47,6 +54,9 @@ const bar = $('bar')
 const text = $('text')
 
 const estimate = createEstimator()
+/** A impressora escolhida. Nenhuma vale por outra, e sem escolha não há cálculo. */
+/** @type {import('./profile.js').Printer | null} */
+let printer = null
 /** O arquivo escolhido: a malha dele e os lados em que ela para na mesa. */
 /** @type {{ saved: import('./stl.js').Model } & import('./pose.js').Faces | null} */
 let chosen = null
@@ -69,10 +79,42 @@ let running = null
 const number = (/** @type {number} */ n, digits = 1) =>
   n.toLocaleString('pt-BR', { maximumFractionDigits: digits })
 
+/** A impressora confirmada fica neste aparelho. Sem armazenamento, a escolha vale só nesta visita. */
+const MEMORY = 'fatia-aberta.impressora'
+const remembered = () => {
+  try {
+    return localStorage.getItem(MEMORY) ?? ''
+  } catch {
+    return ''
+  }
+}
+/** @param {string} id */
+function remember(id) {
+  try {
+    localStorage.setItem(MEMORY, id)
+  } catch {
+    // Nada a fazer: a pessoa escolhe de novo na próxima visita.
+  }
+}
+
 /** Mostra a mensagem ou esconde o lugar dela. @param {string} id @param {string} [message] */
 function say(id, message) {
   $(id).textContent = message ?? ''
   $(id).hidden = !message
+}
+/** @param {HTMLElement} list @param {Record<string, string>} facts */
+function table(list, facts) {
+  list.replaceChildren(
+    ...Object.entries(facts).map(([name, value]) => {
+      const row = document.createElement('div')
+      const dt = document.createElement('dt')
+      const dd = document.createElement('dd')
+      dt.textContent = name
+      dd.textContent = value
+      row.append(dt, dd)
+      return row
+    }),
+  )
 }
 /** @param {HTMLElement} list @param {string[]} items */
 function fill(list, items) {
@@ -105,53 +147,106 @@ function readScale() {
   return valid ? typed / 100 : null
 }
 
+/** A peça cabe na mesa da impressora escolhida. */
+const placed = () => !!model && !!printer && fits(model.size, printer.bed)
+
 function checkCopies() {
-  if (!model || !fits(model.size)) {
+  if (!model || !printer || !placed()) {
     $('copies-hint').textContent = ''
     say('copies-error')
     return null
   }
-  const most = maxCopies(model.size, model.triangles)
+  const most = maxCopies(model.size, model.triangles, printer.bed)
   const wanted = Number(copies.value)
   $('copies-hint').textContent = `Cabem até ${number(most)}, com pelo menos 5 mm entre elas.`
   const valid = Number.isInteger(wanted) && wanted >= 1 && wanted <= most
-  const centers = valid ? arrange(model.size, wanted, support.checked) : null
+  const centers = valid ? arrange(model.size, wanted, support.checked, printer.bed) : null
   say('copies-error', centers ? undefined : `Use um número inteiro de 1 a ${number(most)}.`)
   copies.setAttribute('aria-invalid', String(!centers))
   return centers
 }
 
+/** Diz por que a peça não cabe na mesa. */
+function checkSize() {
+  if (!model || !printer || placed()) return say('unfit')
+  const { x, y, z, blocked } = printer.bed
+  say(
+    'unfit',
+    `A peça mede ${model.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${x} × ${y} × ${z} mm${blocked.length ? ', que tem um canto em que a impressora não imprime' : ''}. ${
+      Math.max(...model.size) > 1000
+        ? 'O tamanho parece errado: confira se o modelo foi exportado em milímetros.'
+        : 'Gire a peça ou diminua o tamanho.'
+    }`,
+  )
+}
+
+/** Troca a impressora. O resultado da outra deixa de valer, e a nova precisa ser confirmada. @param {string} id */
+function usePrinter(id) {
+  forget()
+  printer = printerOf(id)
+  mine.checked = false
+  $('profile').hidden = !printer
+  if (printer) {
+    const { maker, model, nozzle, bed, filament, material, layer, walls, infill } = printer
+    table($('profile-facts'), {
+      Impressora: `${maker} ${model}`,
+      Bico: `${decimal(nozzle)} mm`,
+      'Mesa útil': `${bed.x} × ${bed.y} × ${bed.z} mm`,
+      Material: material,
+      Camada: `${decimal(layer, 2)} mm`,
+    })
+    const others = alike(printer)
+    $('profile-hint').textContent =
+      `Com os valores de fábrica do OrcaSlicer: ${walls} paredes, preenchimento de ${infill}% e ${filament}. Nas peças de teste sem suporte, o tempo saiu ${gapText(printer.gap.plain)}.${others.length ? ` Este perfil não serve para: ${others.join(', ')}.` : ''}`
+    $('mine-label').textContent = `É a minha: ${maker} ${model}, com bico de ${decimal(nozzle)} mm`
+    $('support-hint').textContent =
+      `${printer.tree ? 'Em árvore' : 'Em grade'}, nas partes sem apoio. Nas peças de teste com suporte, o tempo saiu ${gapText(printer.gap.support)}.`
+  }
+  refresh()
+}
+
 /** Libera o botão, diz o que falta e redesenha a mesa. */
 function refresh() {
+  checkSize()
   const centers = checkCopies()
   const sized = !model || readScale() !== null
   const unsure = !!model && !$('scale').hidden && !real.checked
-  const ready = !!centers && sized && !unsure
+  const ready = !!centers && sized && !unsure && mine.checked
   run.disabled = !ready || !supported()
   $('stage').textContent = !supported()
     ? 'Não é possível calcular neste navegador.'
-    : !model
-      ? 'Escolha um modelo para começar.'
-      : !sized
-        ? 'Corrija o tamanho da peça para calcular.'
-        : !fits(model.size)
-          ? 'Gire a peça ou mude o tamanho para calcular.'
-          : unsure
-            ? 'Confirme o tamanho da peça para calcular.'
-            : centers
-              ? 'Pronto para calcular.'
-              : 'Corrija o número de cópias para calcular.'
+    : !printer
+      ? 'Escolha a impressora para começar.'
+      : !mine.checked
+        ? 'Confirme a impressora para calcular.'
+        : !model
+          ? 'Escolha um modelo para calcular.'
+          : !sized
+            ? 'Corrija o tamanho da peça para calcular.'
+            : !placed()
+              ? 'Gire a peça ou mude o tamanho para calcular.'
+              : unsure
+                ? 'Confirme o tamanho da peça para calcular.'
+                : centers
+                  ? 'Pronto para calcular.'
+                  : 'Corrija o número de cópias para calcular.'
   paint(centers ?? [[0, 0]])
 }
 
 /** @param {[number, number][]} centers */
 function paint(centers) {
-  if (!model) return
+  for (const id of ['view', 'camera-row']) $(id).hidden = !printer
+  $('no-bed').hidden = !!printer
+  if (!model || !printer) return
+  const { bed } = printer
   const many = centers.length > 1 ? `${number(centers.length)} peças` : 'Uma peça'
   const size = model.size.map((n) => number(n)).join(' × ')
-  view.setAttribute('aria-label', `${many} de ${size} mm na mesa de ${BED.x} × ${BED.y} mm.`)
+  view.setAttribute(
+    'aria-label',
+    `${many} de ${size} mm na mesa de ${bed.x} × ${bed.y} mm.${bed.blocked.length ? ' A área marcada é onde a impressora não imprime.' : ''}`,
+  )
   draw(view, {
-    ...{ solid: model, centers, bed: BED },
+    ...{ solid: model, centers, bed },
     camera: /** @type {import('./view.js').Camera} */ (camera.value),
   })
 }
@@ -183,16 +278,6 @@ function pose(next) {
   if (side === '-1') face.add(new Option('Girada por você', '-1'))
   face.value = side
   const longest = Math.max(...model.size)
-  say(
-    'unfit',
-    fits(model.size)
-      ? undefined
-      : `A peça mede ${model.size.map((n) => number(n)).join(' × ')} mm e não cabe na mesa de ${BED.x} × ${BED.y} × ${BED.z} mm. ${
-          longest > 1000
-            ? 'O tamanho parece errado: confira se o modelo foi exportado em milímetros.'
-            : 'Gire a peça ou diminua o tamanho.'
-        }`,
-  )
   if (before?.some((n, i) => n !== model?.size[i])) real.checked = false
   $('scale').hidden = !tiny(model.size)
   $('real-hint').textContent =
@@ -319,13 +404,13 @@ function present(estimate) {
   $('time').textContent = duration(estimate.seconds)
   $('weight').textContent = grams(estimate.grams)
   $('plate').textContent =
-    `${estimate.copies === 1 ? 'Uma peça' : `${number(estimate.copies)} peças`} na mesa${estimate.support ? ', com suporte incluído no peso' : ''}${where[estimate.piece.pose.name]}${estimate.piece.pose.scale === 1 ? '' : `, com ${number(estimate.piece.pose.scale * 100, 4)}% do tamanho do arquivo`}. O tempo inclui cerca de 6 minutos de preparação da impressora.`
+    `${estimate.copies === 1 ? 'Uma peça' : `${number(estimate.copies)} peças`} na mesa${estimate.support ? ', com suporte incluído no peso' : ''}${where[estimate.piece.pose.name]}${estimate.piece.pose.scale === 1 ? '' : `, com ${number(estimate.piece.pose.scale * 100, 4)}% do tamanho do arquivo`}. ${prepText(estimate.printer.prep)}`
   const warnings = readWarnings(estimate.warnings).map((w) => w.text)
   fill($('warnings'), warnings.length ? warnings : ['Nenhum aviso.'])
   text.value = summary(estimate)
   const { variant, attempt, ms, startMs, heap, repeated } = estimate.run
   const facts = {
-    Perfil: profileName(estimate.support),
+    Perfil: profileName(estimate),
     Motor: `${ENGINE.name} ${ENGINE.version}`,
     Modo: variant === 'mt' ? 'várias linhas' : 'uma linha',
     'Início do motor':
@@ -333,24 +418,14 @@ function present(estimate) {
     Cálculo: `${number(ms / 1000)} s${repeated ? ', feito antes nesta visita' : ''}`,
     'Memória do motor': heap ? `${number(heap / 2 ** 20, 0)} MiB` : 'não informada',
   }
-  $('details').replaceChildren(
-    ...Object.entries(facts).map(([name, value]) => {
-      const row = document.createElement('div')
-      const dt = document.createElement('dt')
-      const dd = document.createElement('dd')
-      dt.textContent = name
-      dd.textContent = value
-      row.append(dt, dd)
-      return row
-    }),
-  )
+  table($('details'), facts)
   $('result').hidden = false
   $('result-title').focus()
 }
 
 async function calculate() {
   const centers = checkCopies()
-  if (running || !model || !centers) return
+  if (running || !model || !printer || !centers) return
   forget()
   const control = new AbortController()
   running = control
@@ -362,7 +437,7 @@ async function calculate() {
   let message = 'Pronto.'
   try {
     const job = {
-      ...{ model, centers, support: support.checked },
+      ...{ printer, model, centers, support: support.checked },
       pose: { ...state, name: position() },
     }
     const done = await estimate(job, {
@@ -392,6 +467,12 @@ async function calculate() {
   }
 }
 
+printers.addEventListener('change', () => usePrinter(printers.value))
+mine.addEventListener('change', () => {
+  if (printer) remember(mine.checked ? printer.id : '')
+  forget()
+  refresh()
+})
 file.addEventListener('change', () => {
   const [chosen] = file.files ?? []
   // Limpar permite escolher o mesmo arquivo de novo, depois de corrigido.
@@ -476,4 +557,16 @@ if (!supported()) {
   say('unsupported', noBrowser)
   $('download').hidden = true
 }
+for (const maker of new Set(PRINTERS.map((p) => p.maker))) {
+  const group = document.createElement('optgroup')
+  group.label = maker
+  for (const p of PRINTERS.filter((p) => p.maker === maker))
+    group.append(new Option(`${maker} ${p.model}, bico de ${decimal(p.nozzle)} mm`, p.id))
+  printers.append(group)
+}
+// Uma impressora que saiu da lista precisa ser escolhida de novo.
+const last = printerOf(remembered())
+printers.value = last?.id ?? ''
+usePrinter(printers.value)
+mine.checked = !!last
 refresh()

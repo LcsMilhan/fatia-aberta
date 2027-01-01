@@ -1,6 +1,37 @@
 # Precisão
 
-Comparação com o OrcaSlicer 2.5.5 de computador, com o mesmo perfil da Bambu Lab A1, em 30/12/2026. **É uma referência digital: nenhuma peça foi impressa.** O tempo inclui os cerca de 375 segundos de preparação da impressora.
+Comparação com o OrcaSlicer 2.5.5 de computador, com os mesmos arquivos de perfil. **É uma referência digital: nenhuma peça foi impressa.** Todos os perfis são de bico de 0,4 mm, PLA e camada de 0,20 mm.
+
+## Cada impressora
+
+A menor e a maior diferença diante do OrcaSlicer nas 13 peças de teste. A Bambu Lab A1 foi medida em 30/12/2026, e as outras, em 01/01/2027. Na A1 mini são 12 peças, porque a caixa de 200 mm de altura não cabe nela. Os valores de cada peça estão em `tests/printers.json`.
+
+| Impressora | Filamento do perfil | Preparação no tempo | Tempo sem suporte | Tempo com suporte | Peso |
+|---|---|--:|--:|--:|--:|
+| Bambu Lab A1 | Bambu PLA Basic | 375 s | 0,0% a +4,4% | +13,1% a +14,4% | 0,0% a +0,6% |
+| Bambu Lab A1 mini | Bambu PLA Basic | 358 s | 0,0% a +3,9% | +13,0% a +13,5% | −0,5% a +0,1% |
+| Bambu Lab P1S | Bambu PLA Basic | 375 s | +0,2% a +4,5% | +15,9% a +16,6% | −0,1% a +0,3% |
+| Bambu Lab X1 Carbon | Bambu PLA Basic | 436 s | +0,2% a +4,4% | +15,7% a +16,4% | −0,1% a +0,3% |
+| Creality Ender-3 V2 | CR-PLA | 49 s | −0,4% a +4,3% | −0,6% a +1,0% | −0,2% a +0,1% |
+| Creality Ender-3 V3 | Generic PLA | 1 s | −5,1% a −1,4% | −2,0% a −1,3% | −0,1% a +0,1% |
+| Creality Ender-3 V3 KE | Generic PLA | 10 s | −5,2% a +1,6% | −2,7% a −1,5% | −0,6% a +0,1% |
+| Creality Ender-3 V3 SE | Generic PLA | 13 s | −0,9% a +6,2% | 0,0% a +1,0% | 0,0% a +0,1% |
+| Creality Hi | Generic PLA | 112 s | −11,7% a −1,8% | −2,0% a −1,9% | −0,1% a +0,1% |
+| Creality K1 | Generic PLA HF | 120 s | −11,4% a −0,8% | −2,5% a −1,5% | −0,1% a +0,1% |
+| Elegoo Centauri Carbon | Elegoo PLA | 79 s | −7,1% a −1,0% | −2,7% a −1,6% | 0,0% a 0,0% |
+| Elegoo Neptune 4 | Elegoo PLA | 21 s | −8,2% a −1,7% | −2,9% a −1,7% | −0,1% a +0,1% |
+| Anycubic Kobra 2 Neo | Anycubic PLA | 9 s | −2,1% a +1,8% | −0,3% a −0,1% | −0,3% a +2,0% |
+| Anycubic Kobra S1 | Anycubic PLA | 1 s | −7,1% a −1,0% | −4,7% a −4,4% | −0,3% a +0,5% |
+
+- **Nas Bambu, o tempo com suporte sai até 17% maior.** O suporte em árvore delas tem muitos arcos, e o OrcaSlicer mudou a conta do tempo dos arcos depois da versão usada pelo motor.
+- **Nas impressoras com firmware Klipper, o tempo sai até 12% menor.** As diferenças maiores são no vaso ondulado. A causa não foi procurada.
+- **A preparação depende do perfil.** Algumas impressoras aquecem e nivelam numa macro própria, que o fatiador não mede. Nelas, o tempo quase não conta essa parte, e a página avisa.
+
+Uma impressora só entra na lista se o peso fica a menos de 2% do OrcaSlicer em todas as peças. A página mostra a faixa do tempo de cada uma.
+
+## Bambu Lab A1, peça por peça
+
+O tempo inclui os cerca de 375 segundos de preparação da impressora.
 
 | Caso | Peça | OrcaSlicer | Fatia Aberta | Diferença no tempo | Diferença no peso |
 |---|---|--:|--:|--:|--:|
@@ -18,7 +49,7 @@ Comparação com o OrcaSlicer 2.5.5 de computador, com o mesmo perfil da Bambu L
 | M1 | Seis chaveiros | 1.669 s e 11,97 g | 1.678 s e 11,97 g | +0,5% | 0,0% |
 | M2 | Quatro caixinhas | 2.186 s e 17,14 g | 2.185 s e 17,14 g | 0,0% | 0,0% |
 
-Os 12 casos e o cubo de controle são peças fictícias geradas por `tests/cases.mjs`. Os testes exigem estes mesmos valores nos três navegadores.
+Os 12 casos e o cubo de controle são peças fictícias geradas por `tests/cases.mjs`. Os testes exigem estes mesmos valores nos três navegadores. Nas outras impressoras, eles exigem os do cubo, da engrenagem e da mesa em T com suporte.
 
 ## Onde foi testada
 
@@ -30,8 +61,7 @@ Os 12 casos e o cubo de controle são peças fictícias geradas por `tests/cases
 
 ## Limites conhecidos
 
-- **Peça com suporte sai de 13 a 14% mais demorada.** O caminho é o mesmo do OrcaSlicer. O que muda é a conta do tempo dos arcos, que o OrcaSlicer mudou depois da versão usada pelo motor.
-- **Só este perfil foi conferido.** Outro bico, material ou altura de camada exige medir tudo de novo.
+- **Só estes perfis foram conferidos.** Outro bico, material ou altura de camada exige medir tudo de novo.
 - **Apoio fino não imprime.** O motor deixa a primeira camada vazia e recusa a peça quando o apoio dela tem 0,5 mm de largura ou menos. Com 0,6 mm, aceita. Medido em 31/12/2026 com lâminas de 60 mm de comprimento. Por isso, a página considera sem apoio a peça que se apoia em menos de 0,55 mm de largura média e começa com ela deitada na maior face plana, quando há uma. A posição muda bastante o tempo e o peso: confira se é a mesma em que você vai imprimir.
 - **O suporte não sai da mesa, mas pode encostar na cópia vizinha.** Perto da borda, o motor corta o suporte no limite da mesa. Entre duas cópias, o motor recusou 5 de 10 peças a 5 mm, 2 a 10 mm, 1 a 12 mm e nenhuma a 15 mm ou mais, medidas em 01/01/2027. As recusadas a 10 mm eram baixas, com o suporte a 10 e a 12 mm de altura. Por isso, com suporte, a página separa as cópias por 20 mm enquanto elas cabem. Com a mesa mais cheia, ela usa 10 e depois 5 mm, e o motor pode recusar: tente com menos cópias.
 - **Peça pesada demora.** Num computador de seis núcleos, com várias linhas, o vaso levou 4 s e o relevo, 8 s. Sem elas, 17 s e 25 s.
