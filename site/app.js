@@ -1,8 +1,10 @@
+import { situation, UNPROVEN } from './custom.js'
 import { ENGINE, EngineError, supported } from './engine.js'
 import { Cancelled, createEstimator, TimedOut } from './estimate.js'
+import { createOwn, nameOf } from './own.js'
 import { arrange, fits, maxCopies } from './plate.js'
 import { facing, SAVED, sameTurn, transform, turned } from './pose.js'
-import { alike, decimal, PRINTERS, printerOf } from './profile.js'
+import { alike, decimal, PRINTERS, presetsOf, printerOf } from './profile.js'
 import {
   duration,
   explain,
@@ -26,6 +28,12 @@ const $ = (id) => /** @type {T} */ (document.getElementById(id))
 const printers = $('printer')
 /** @type {HTMLInputElement} */
 const mine = $('mine')
+/** @type {HTMLInputElement} */
+const verified = $('verified')
+/** @type {HTMLSelectElement} */
+const base = $('base')
+/** @type {HTMLButtonElement} */
+const saveCopy = $('own-save')
 /** @type {HTMLInputElement} */
 const file = $('file')
 /** @type {HTMLInputElement} */
@@ -57,6 +65,10 @@ const estimate = createEstimator()
 /** A impressora escolhida. Nenhuma vale por outra, e sem escolha não há cálculo. */
 /** @type {import('./profile.js').Printer | null} */
 let printer = null
+/** O que o motor recebe dela: os arquivos da lista ou o perfil do vendedor. */
+let presets = async () => /** @type {any[]} */ ([])
+/** Opção de quem não achou a impressora. */
+const UNLISTED = 'nova'
 /** O arquivo escolhido: a malha dele e os lados em que ela para na mesa. */
 /** @type {{ saved: import('./stl.js').Model } & import('./pose.js').Faces | null} */
 let chosen = null
@@ -131,9 +143,21 @@ function fill(list, items) {
 function forget() {
   running?.abort(new Cancelled())
   $('result').hidden = true
+  verified.checked = false
   say('failed')
   $('copied').textContent = ''
 }
+
+/** Os perfis que o vendedor montou. Uma mudança neles refaz a lista e o que está na tela. */
+const own = createOwn({
+  ...{ root: $('own'), estimate, stop: forget },
+  changed: () => {
+    fillPrinters(printers.value)
+    usePrinter(printers.value)
+  },
+})
+/** A impressora pode calcular: a da lista foi confirmada, ou o motor aceitou o perfil próprio. */
+const usable = () => (printer?.custom ? own.use(printer.id)?.ready === true : mine.checked)
 
 /** O tamanho digitado, ou null se não serve. */
 function readScale() {
@@ -180,28 +204,85 @@ function checkSize() {
   )
 }
 
+/** Monta a lista: as impressoras por fabricante, os perfis próprios e a saída de quem não achou a sua. @param {string} chosen */
+function fillPrinters(chosen) {
+  const group = (/** @type {string} */ label, /** @type {HTMLOptionElement[]} */ options) => {
+    const element = document.createElement('optgroup')
+    element.label = label
+    element.append(...options)
+    return element
+  }
+  const listed = [...new Set(PRINTERS.map((p) => p.maker))].map((maker) =>
+    group(
+      maker,
+      PRINTERS.filter((p) => p.maker === maker).map(
+        (p) => new Option(`${maker} ${p.model}, bico de ${decimal(p.nozzle)} mm`, p.id),
+      ),
+    ),
+  )
+  const profiles = own
+    .all()
+    .map(
+      (p) =>
+        new Option(
+          `${nameOf(p)}, ${situation(p) === 'aceito' ? 'não validado' : 'rascunho'}`,
+          p.id,
+        ),
+    )
+  printers.replaceChildren(
+    new Option('Escolha na lista', ''),
+    ...(profiles.length ? [group('Meus perfis', profiles)] : []),
+    ...listed,
+    new Option('Minha impressora não aparece', UNLISTED),
+  )
+  printers.value = chosen
+  // Um perfil apagado não está mais na lista, e nenhum outro entra no lugar dele.
+  if (printers.selectedIndex < 0) printers.value = ''
+  /** @type {HTMLButtonElement} */
+  saveCopy.disabled = !profiles.length
+}
+
 /** Troca a impressora. O resultado da outra deixa de valer, e a nova precisa ser confirmada. @param {string} id */
 function usePrinter(id) {
   forget()
-  printer = printerOf(id)
+  const profile = own.find(id)
+  const mineNow = own.use(id)
+  printer = mineNow ? mineNow.printer : printerOf(id)
+  presets = mineNow ? mineNow.presets : () => presetsOf(id)
   mine.checked = false
-  $('profile').hidden = !printer
-  if (printer) {
-    const { maker, model, nozzle, bed, filament, material, layer, walls, infill } = printer
-    table($('profile-facts'), {
-      Impressora: `${maker} ${model}`,
-      Bico: `${decimal(nozzle)} mm`,
-      'Mesa útil': `${bed.x} × ${bed.y} × ${bed.z} mm`,
-      Material: material,
-      Camada: `${decimal(layer, 2)} mm`,
-    })
+  $('unlisted').hidden = id !== UNLISTED
+  // Quem usa uma impressora da lista não precisa passar por isto.
+  $('own-copy').hidden = id !== UNLISTED && !own.all().length
+  $('profile').hidden = !printer && !profile
+  $('confirm').hidden = $('own-actions').hidden = false
+  $(profile ? 'confirm' : 'own-actions').hidden = true
+  say('unproven', profile ? UNPROVEN : undefined)
+  $('no-bed').textContent = profile
+    ? 'Preencha o tamanho da mesa para ver a peça nela.'
+    : 'Escolha a impressora para ver a peça na mesa dela.'
+  table(
+    $('profile-facts'),
+    printer
+      ? {
+          Impressora: `${printer.maker} ${printer.model}`.trim() || 'Sem nome',
+          Bico: printer.nozzle ? `${decimal(printer.nozzle)} mm` : 'Falta preencher',
+          'Mesa útil': `${printer.bed.x} × ${printer.bed.y} × ${printer.bed.z} mm`,
+          Material: printer.material || 'Falta preencher',
+          Camada: printer.layer ? `${decimal(printer.layer, 2)} mm` : 'Falta preencher',
+        }
+      : {},
+  )
+  if (profile) $('profile-hint').textContent = mineNow?.status ?? ''
+  else if (printer) {
+    const { maker, model, nozzle, filament, walls, infill, gap } = printer
     const others = alike(printer)
     $('profile-hint').textContent =
-      `Com os valores de fábrica do OrcaSlicer: ${walls} paredes, preenchimento de ${infill}% e ${filament}. Nas peças de teste sem suporte, o tempo saiu ${gapText(printer.gap.plain)}.${others.length ? ` Este perfil não serve para: ${others.join(', ')}.` : ''}`
+      `Com os valores de fábrica do OrcaSlicer: ${walls} paredes, preenchimento de ${infill}% e ${filament}.${gap ? ` Nas peças de teste sem suporte, o tempo saiu ${gapText(gap.plain)}.` : ''}${others.length ? ` Este perfil não serve para: ${others.join(', ')}.` : ''}`
     $('mine-label').textContent = `É a minha: ${maker} ${model}, com bico de ${decimal(nozzle)} mm`
-    $('support-hint').textContent =
-      `${printer.tree ? 'Em árvore' : 'Em grade'}, nas partes sem apoio. Nas peças de teste com suporte, o tempo saiu ${gapText(printer.gap.support)}.`
   }
+  if (printer)
+    $('support-hint').textContent =
+      `${printer.tree ? 'Em árvore' : 'Em grade'}, nas partes sem apoio.${printer.gap ? ` Nas peças de teste com suporte, o tempo saiu ${gapText(printer.gap.support)}.` : ''}`
   refresh()
 }
 
@@ -211,25 +292,30 @@ function refresh() {
   const centers = checkCopies()
   const sized = !model || readScale() !== null
   const unsure = !!model && !$('scale').hidden && !real.checked
-  const ready = !!centers && sized && !unsure && mine.checked
+  const ready = !!centers && sized && !unsure && usable()
+  const profile = own.find(printers.value)
   run.disabled = !ready || !supported()
   $('stage').textContent = !supported()
     ? 'Não é possível calcular neste navegador.'
-    : !printer
-      ? 'Escolha a impressora para começar.'
-      : !mine.checked
-        ? 'Confirme a impressora para calcular.'
-        : !model
-          ? 'Escolha um modelo para calcular.'
-          : !sized
-            ? 'Corrija o tamanho da peça para calcular.'
-            : !placed()
-              ? 'Gire a peça ou mude o tamanho para calcular.'
-              : unsure
-                ? 'Confirme o tamanho da peça para calcular.'
-                : centers
-                  ? 'Pronto para calcular.'
-                  : 'Corrija o número de cópias para calcular.'
+    : printers.value === UNLISTED
+      ? 'Crie o perfil da sua impressora, ou use o fatiador do computador.'
+      : !printer && !profile
+        ? 'Escolha a impressora para começar.'
+        : !usable()
+          ? profile
+            ? 'Termine o perfil da sua impressora para calcular.'
+            : 'Confirme a impressora para calcular.'
+          : !model
+            ? 'Escolha um modelo para calcular.'
+            : !sized
+              ? 'Corrija o tamanho da peça para calcular.'
+              : !placed()
+                ? 'Gire a peça ou mude o tamanho para calcular.'
+                : unsure
+                  ? 'Confirme o tamanho da peça para calcular.'
+                  : centers
+                    ? 'Pronto para calcular.'
+                    : 'Corrija o número de cópias para calcular.'
   paint(centers ?? [[0, 0]])
 }
 
@@ -419,6 +505,12 @@ function present(estimate) {
     'Memória do motor': heap ? `${number(heap / 2 ** 20, 0)} MiB` : 'não informada',
   }
   table($('details'), facts)
+  const { printer: used } = estimate
+  $('verify').hidden = !used.custom
+  $('take').hidden = !!used.custom
+  $('verify-unproven').textContent = UNPROVEN
+  $('verified-hint').textContent =
+    `Confira antes de usar: ${used.maker} ${used.model}, bico de ${decimal(used.nozzle)} mm, ${used.material}, peça de ${estimate.piece.size.map((n) => number(n)).join(' × ')} mm, ${duration(estimate.seconds)} e ${grams(estimate.grams)}. Qualquer mudança pede outra conferência.`
   $('result').hidden = false
   $('result-title').focus()
 }
@@ -437,7 +529,7 @@ async function calculate() {
   let message = 'Pronto.'
   try {
     const job = {
-      ...{ printer, model, centers, support: support.checked },
+      ...{ printer, presets, model, centers, support: support.checked },
       pose: { ...state, name: position() },
     }
     const done = await estimate(job, {
@@ -467,11 +559,85 @@ async function calculate() {
   }
 }
 
-printers.addEventListener('change', () => usePrinter(printers.value))
+printers.addEventListener('change', () => {
+  own.show('')
+  usePrinter(printers.value)
+  // O perfil próprio já foi conferido, e a impressora da lista ainda vai ser.
+  if (own.find(printers.value)) remember(printers.value)
+})
 mine.addEventListener('change', () => {
   if (printer) remember(mine.checked ? printer.id : '')
   forget()
   refresh()
+})
+verified.addEventListener('change', () => {
+  $('take').hidden = !verified.checked
+})
+$('create').addEventListener('click', async () => {
+  say('create-failed')
+  try {
+    const id = await own.create(base.value)
+    printers.value = id
+    remember(id)
+    usePrinter(id)
+    own.show(id)
+    $('own-title').focus()
+  } catch {
+    say(
+      'create-failed',
+      'Não foi possível baixar os valores dessa impressora. Confira a internet e tente de novo.',
+    )
+  }
+})
+$('own-edit').addEventListener('click', () => {
+  own.show(printers.value)
+  $('own-title').focus()
+})
+/** O segundo toque apaga. Sair do botão desiste. */
+let sure = false
+const remove = $('own-remove')
+const calm = () => {
+  sure = false
+  remove.textContent = 'Apagar perfil'
+}
+remove.addEventListener('blur', calm)
+remove.addEventListener('click', () => {
+  if (!sure) {
+    sure = true
+    remove.textContent = 'Apagar mesmo? Não dá para desfazer'
+    return
+  }
+  calm()
+  remember('')
+  own.remove(printers.value)
+  printers.focus()
+})
+saveCopy.addEventListener('click', () => {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([own.text()], { type: 'application/json' }))
+  link.download = 'perfis-fatia-aberta.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+  $('own-copied').textContent = 'Cópia salva. Abra o arquivo no outro aparelho.'
+})
+/** @type {HTMLInputElement} */
+const copyFile = $('own-open')
+copyFile.addEventListener('change', async () => {
+  const [picked] = copyFile.files ?? []
+  copyFile.value = ''
+  if (!picked) return
+  // Um arquivo de perfis tem poucos KB. Um maior não é ele.
+  const added = picked.size < 1_000_000 ? own.add(await picked.text()) : null
+  $('own-copied').textContent =
+    added === null
+      ? 'Este arquivo não é uma cópia de perfis da Fatia Aberta.'
+      : added === 0
+        ? 'Os perfis deste arquivo já estão aqui.'
+        : `${added === 1 ? 'Um perfil entrou' : `${added} perfis entraram`} em Meus perfis.`
+})
+// Enter num campo do perfil não calcula a peça.
+$('own').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault()
 })
 file.addEventListener('change', () => {
   const [chosen] = file.files ?? []
@@ -557,16 +723,9 @@ if (!supported()) {
   say('unsupported', noBrowser)
   $('download').hidden = true
 }
-for (const maker of new Set(PRINTERS.map((p) => p.maker))) {
-  const group = document.createElement('optgroup')
-  group.label = maker
-  for (const p of PRINTERS.filter((p) => p.maker === maker))
-    group.append(new Option(`${maker} ${p.model}, bico de ${decimal(p.nozzle)} mm`, p.id))
-  printers.append(group)
-}
+base.append(...PRINTERS.map((p) => new Option(`Copiar a ${p.maker} ${p.model}`, p.id)))
 // Uma impressora que saiu da lista precisa ser escolhida de novo.
-const last = printerOf(remembered())
-printers.value = last?.id ?? ''
+fillPrinters(remembered())
 usePrinter(printers.value)
-mine.checked = !!last
+mine.checked = !!printerOf(printers.value)
 refresh()

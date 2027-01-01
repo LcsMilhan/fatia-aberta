@@ -15,6 +15,11 @@ export function upload(id) {
   const bytes = trial.file ? trial.file() : stl(trial.mesh(), trial.name)
   return { name: `${id}.stl`, mimeType: 'model/stl', buffer: Buffer.from(bytes) }
 }
+/** Escolhe e confirma uma impressora da lista. */
+export async function pick(page, id = 'bambu-a1-0.4-pla-0.20') {
+  await page.getByLabel('Sua impressora').selectOption(id)
+  await page.getByLabel('É a minha').check()
+}
 /** Escolhe o arquivo de um caso e preenche cópias e suporte. */
 export async function choose(page, id) {
   const trial = find(id)

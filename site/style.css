@@ -97,7 +97,8 @@ button,
   font-weight: 600;
   cursor: pointer;
 }
-button.quiet {
+button.quiet,
+.button.quiet {
   background: transparent;
   color: var(--accent);
 }
@@ -113,6 +114,7 @@ input[type="file"]:focus-visible + .button {
   outline-offset: 3px;
 }
 input[type="number"],
+input[type="text"],
 select {
   width: 7rem;
   max-width: 100%;
@@ -165,7 +167,46 @@ label[for="printer"] {
   display: block;
   margin-bottom: 0.3rem;
 }
-#profile > .check {
+.mark {
+  margin: 0.35rem 0 0;
+  color: var(--accent);
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+#unlisted label,
+#own label {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+#own .check > label,
+#own-copy .actions label {
+  margin: 0;
+}
+#own fieldset {
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0.5rem 0.9rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+#own legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+}
+.two {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.two :is(input, select) {
+  width: 100%;
+}
+.drop-inline {
+  position: relative;
+}
+.actions {
+  margin-top: 0.75rem;
+}
+#profile > .check,
+#own fieldset > .check {
   margin-top: 0.75rem;
 }
 #view {

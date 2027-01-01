@@ -44,13 +44,21 @@ test('o texto para copiar segue o formato 1', () => {
       'triangulos: 28',
       'posicao: salva',
       'malha: 0123456789ab',
+      'impressora: Bambu Lab A1',
+      'bico: 0.4',
+      'material: PLA',
+      'camada: 0.2',
     ].join('\n'),
   )
+  const plain = { printer, seconds: 1, grams: 1, copies: 1, support: false, warnings: [], run }
   const posed = (/** @type {Partial<import('../site/estimate.js').Pose>} */ change) =>
-    summary({
-      ...{ printer, seconds: 1, grams: 1, copies: 1, support: false, warnings: [], run },
-      piece: { ...piece, pose: { ...pose, ...change } },
-    })
+    summary({ ...plain, piece: { ...piece, pose: { ...pose, ...change } } })
+  // O perfil próprio diz que não foi validado e de onde veio.
+  const own = { ...printer, id: 'proprio-0000000a', revision: 3, custom: '{}', origin: 'nenhuma' }
+  assert.match(
+    summary({ ...plain, piece, printer: own }),
+    /perfil: proprio-0000000a r3\n(.*\n)+camada: 0.2\nvalidacao: nao-validado\nbase: nenhuma$/,
+  )
   assert.match(
     posed({ name: 'maior-face' }),
     /\navisos: nenhum\n(.*\n)+posicao: maior-face\nmalha: /,

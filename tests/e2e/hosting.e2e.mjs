@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { calculate, choose, detail, measured, read } from './page.mjs'
+import { calculate, choose, detail, measured, pick, read } from './page.mjs'
 
 const url = 'https://127.0.0.1:4455'
 test.use({ ignoreHTTPSErrors: true })
@@ -62,6 +62,7 @@ test('na hospedagem, usa várias linhas e manda guardar o motor', async ({ page,
   expect([missing.status, missing['cache-control']]).toEqual([404, 'no-store'])
 
   await page.goto(url)
+  await pick(page)
   expect(await page.evaluate(() => crossOriginIsolated && isSecureContext)).toBe(true)
   await choose(page, 'P1')
   await calculate(page)

@@ -1,4 +1,6 @@
 // O que a página diz sobre o resultado, os avisos e as falhas do motor, e o texto para copiar.
+
+import { UNPROVEN } from './custom.js'
 import { CRASHED, ENGINE, EngineError, OUT_OF_MEMORY, StartError } from './engine.js'
 import { TimedOut } from './estimate.js'
 import { angles } from './pose.js'
@@ -28,7 +30,7 @@ const known = {
   // O motor já calculou com o limite: não há o que corrigir na peça.
   adjusted: {
     code: 'ajuste-do-perfil',
-    text: 'O perfil de fábrica pede um ajuste que esta impressora não usa, e o motor o limitou ou ignorou. O tempo e o peso já contam com isso.',
+    text: 'O perfil pede um ajuste que esta impressora não usa, e o motor o limitou ou ignorou. O tempo e o peso já contam com isso.',
   },
   gcode_overlap: {
     code: 'caminhos-cruzados',
@@ -119,7 +121,7 @@ export const grams = (/** @type {number} */ n) =>
 
 /** @param {import('./estimate.js').Estimate} estimate */
 export const profileName = ({ printer, support }) =>
-  `${printerText(printer)}${support ? ', com suporte' : ''}`
+  `${printerText(printer)}${support ? ', com suporte' : ''}${printer.custom ? `. ${UNPROVEN}` : ''}`
 
 /** Como o tempo ficou diante do OrcaSlicer de computador nas peças de teste. @param {number[]} gap A menor e a maior diferença, em %. */
 export function gapText([low, high]) {
@@ -160,4 +162,9 @@ export const summary = ({ printer, seconds, grams, copies, support, warnings, pi
     ...(piece.pose.name === 'ajustada' ? [`giro: ${angles(piece.pose.turn).join(' x ')}`] : []),
     ...(piece.pose.scale === 1 ? [] : [`escala: ${percent(piece.pose.scale)}`]),
     `malha: ${piece.code}`,
+    `impressora: ${printer.maker} ${printer.model}`,
+    `bico: ${printer.nozzle}`,
+    `material: ${printer.material}`,
+    `camada: ${printer.layer}`,
+    ...(printer.custom ? ['validacao: nao-validado', `base: ${printer.origin}`] : []),
   ].join('\n')

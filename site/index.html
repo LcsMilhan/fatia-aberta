@@ -50,14 +50,52 @@
           <p id="printer-hint" class="hint">
             Procure pelo fabricante e pelo modelo exato. Nomes parecidos são impressoras diferentes.
           </p>
+          <div id="unlisted" hidden>
+            <p>
+              Você pode usar o tempo e o peso do fatiador do computador, ou criar aqui o perfil da sua
+              impressora, em três passos. Ele fica só neste aparelho.
+            </p>
+            <label for="base">Começar de</label>
+            <select id="base" aria-describedby="base-hint">
+              <option value="">Do zero</option>
+            </select>
+            <p id="base-hint" class="hint">
+              Copiar uma impressora parecida traz os valores dela, e você confere cada um.
+            </p>
+            <div class="actions">
+              <button type="button" id="create">Criar perfil personalizado</button>
+            </div>
+            <p id="create-failed" class="alert" role="alert" hidden></p>
+          </div>
           <div id="profile" hidden>
+            <p id="unproven" class="mark" hidden></p>
             <dl class="facts" id="profile-facts"></dl>
             <p id="profile-hint" class="hint"></p>
-            <div class="check">
+            <div class="check" id="confirm">
               <input type="checkbox" id="mine" />
               <label for="mine" id="mine-label">É a minha impressora</label>
             </div>
+            <div class="actions" id="own-actions" hidden>
+              <button type="button" class="quiet" id="own-edit">Ver ou mudar o perfil</button>
+              <button type="button" class="quiet" id="own-remove">Apagar perfil</button>
+            </div>
           </div>
+          <div id="own" hidden></div>
+          <details id="own-copy">
+            <summary>Levar meus perfis a outro aparelho</summary>
+            <p class="hint">
+              Os perfis ficam só neste navegador, e limpar os dados dele os apaga. Salve uma cópia e
+              abra o arquivo no outro aparelho.
+            </p>
+            <div class="actions">
+              <button type="button" class="quiet" id="own-save" disabled>Salvar cópia</button>
+              <span class="drop-inline">
+                <input type="file" id="own-open" accept=".json,application/json" />
+                <label for="own-open" class="button quiet">Abrir cópia</label>
+              </span>
+            </div>
+            <p id="own-copied" role="status"></p>
+          </details>
         </section>
         <section aria-labelledby="step-file">
           <h2 id="step-file">2. Modelo</h2>
@@ -189,11 +227,21 @@
             <p class="hint">
               É uma estimativa, sem impressão de teste. Confira no fatiador que você usa para imprimir.
             </p>
-            <label for="text">Texto para levar a outro programa</label>
-            <textarea id="text" rows="8" readonly spellcheck="false"></textarea>
-            <div class="actions">
-              <button type="button" id="copy">Copiar texto</button>
-              <span id="copied" role="status"></span>
+            <div id="verify" hidden>
+              <p id="verify-unproven" class="mark"></p>
+              <div class="check">
+                <input type="checkbox" id="verified" aria-describedby="verified-hint" />
+                <label for="verified">Conferi este resultado</label>
+                <p id="verified-hint" class="hint"></p>
+              </div>
+            </div>
+            <div id="take">
+              <label for="text">Texto para levar a outro programa</label>
+              <textarea id="text" rows="8" readonly spellcheck="false"></textarea>
+              <div class="actions">
+                <button type="button" id="copy">Copiar texto</button>
+                <span id="copied" role="status"></span>
+              </div>
             </div>
             <details>
               <summary>Detalhes do cálculo</summary>

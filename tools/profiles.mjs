@@ -79,7 +79,7 @@ ${p.maker} ${p.model}, com os valores de fábrica do OrcaSlicer. Gerado por \`to
 |---|---|
 | \`machine.json\` | ${p.machine} |
 | \`process.json\` | ${p.process} |
-| \`filament.json\` | ${p.filament} |
+| \`${p.file ?? 'filament'}.json\` | ${p.filament} |
 
 **Origem:** \`resources/profiles/${p.vendor}\` do OrcaSlicer ${index.engine.orca.version}, commit \`${index.engine.orca.commit}\`, pelo [pacote de perfis do Muon3D ${engine.version}](https://github.com/Muon-3D/muon3d-slicer-engine/releases/tag/v${engine.version}). Os direitos são dos autores do OrcaSlicer, do Bambu Studio e dos projetos de que eles derivam.
 
@@ -87,8 +87,38 @@ ${p.maker} ${p.model}, com os valores de fábrica do OrcaSlicer. Gerado por \`to
 
 **Mudança feita na Fatia Aberta:** a herança foi resolvida num arquivo só por perfil. A soma de cada um é a publicada no pacote.
 
-Ao calcular, a página liga \`enable_support\` quando o suporte é pedido. Mudar qualquer valor daqui exige subir a revisão e medir os casos de novo.
+Ao calcular, a página liga \`enable_support\` quando o suporte é pedido. ${p.file ? 'Um perfil feito do zero parte destes arquivos e troca os valores que a página pergunta. Nenhum caso de teste mede este perfil sozinho.' : 'Mudar qualquer valor daqui exige subir a revisão e medir os casos de novo.'}
 `
+
+// De onde parte um perfil do zero: máquina e processo genéricos, e um filamento por material.
+const generic = join(root, 'site/perfis/generico-0.4')
+mkdirSync(generic, { recursive: true })
+const source = { machine: 'MyMarlin 0.4 nozzle', process: '0.20mm Standard @MyMarlin' }
+const materials = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU']
+for (const [type, name] of Object.entries(source))
+  writeFileSync(
+    join(generic, `${type}.json`),
+    `${JSON.stringify(flatten('Custom', type, name), null, 2)}\n`,
+  )
+for (const material of materials)
+  writeFileSync(
+    join(generic, `${material}.json`),
+    `${JSON.stringify(flatten('Custom', 'filament', `Generic ${material} @System`), null, 2)}\n`,
+  )
+writeFileSync(
+  join(generic, 'README.md'),
+  readme(
+    {
+      maker: 'Impressora',
+      model: 'genérica',
+      vendor: 'Custom',
+      ...source,
+      filament: 'Generic (material) @System',
+      file: '(material)',
+    },
+    'generico-0.4',
+  ),
+)
 
 const printers = json(join(root, 'tools/printers.json'))
 const measured = json(join(root, 'tests/printers.json'))

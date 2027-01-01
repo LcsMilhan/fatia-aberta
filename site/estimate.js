@@ -2,7 +2,6 @@
 import { deadline } from './deadline.js'
 import { CRASHED, EngineError, OUT_OF_MEMORY, start } from './engine.js'
 import { place } from './plate.js'
-import { presetsOf } from './profile.js'
 
 /** Limite de cada cálculo, sem contar o download do motor, em ms. */
 export const LIMIT = 60_000
@@ -29,15 +28,19 @@ export function createEstimator() {
   const known = new Map()
 
   /**
-   * @param {{ printer: import('./profile.js').Printer, model: import('./stl.js').Model, pose: Pose, centers: [number, number][], support: boolean }} job
+   * @param {{ printer: import('./profile.js').Printer, presets: () => Promise<any[]>, model: import('./stl.js').Model, pose: Pose, centers: [number, number][], support: boolean }} job
    * @param {{ signal: AbortSignal, onStage: (stage: Stage) => void }} options
    * @returns {Promise<Estimate>}
    */
-  return async function estimate({ printer, model, pose, centers, support }, { signal, onStage }) {
+  return async function estimate(
+    { printer, presets, model, pose, centers, support },
+    { signal, onStage },
+  ) {
     const { code, size, triangles } = model
     const key = [
       printer.id,
       printer.revision,
+      printer.custom,
       code,
       pose.turn,
       pose.scale,
@@ -71,7 +74,7 @@ export function createEstimator() {
       const from = performance.now()
       try {
         const result = await now.slice(place(model, centers, printer.bed), {
-          profile: { ...printer, presets: () => presetsOf(printer) },
+          profile: { ...printer, presets },
           support,
           onProgress: ({ percent }) => onStage({ kind: 'slice', percent }),
         })

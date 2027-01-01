@@ -35,7 +35,7 @@ export const supported = () =>
 /** @typedef {{ percent: number, message: string }} Progress */
 /** @typedef {{ stats: { printTimeSeconds: number | null, filamentG: number | null }, warnings: Warning[], heapBytes?: number }} SliceResult */
 /** @typedef {Record<string, string | string[]>} Config */
-/** @typedef {{ id: string, revision: number, plate: string, presets: () => Promise<any[]> }} Profile Máquina, processo e filamento, na ordem de `presets`. */
+/** @typedef {{ id: string, revision: number, custom?: string, plate: string, presets: () => Promise<any[]> }} Profile Máquina, processo e filamento, na ordem de `presets`. */
 /** @typedef {Awaited<ReturnType<typeof open>>} Engine */
 
 const load = async (/** @type {string} */ path) => {
@@ -119,8 +119,8 @@ async function open({ variant, signal, onDownload }) {
     /** @type {Map<string, Config[]>} */
     const profiles = new Map()
     /** @param {Profile} profile @returns {Promise<Config[]>} */
-    const configs = async ({ id, revision, presets }) => {
-      const key = `${id} r${revision}`
+    const configs = async ({ id, revision, custom = '', presets }) => {
+      const key = `${id} r${revision} ${custom}`
       let found = profiles.get(key)
       if (!found) {
         // O perfil pode ser de um OrcaSlicer mais novo que o do motor, que traduz os nomes que mudaram.

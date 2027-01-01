@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { serve } from '../../tools/serve.mjs'
 import { loft, standing, stl } from '../mesh.mjs'
-import { calculate, choose, detail, measured, read, upload } from './page.mjs'
+import { calculate, choose, detail, measured, pick, read, upload } from './page.mjs'
 
 const box = (x, y, z) => {
   const at = (h) => [
@@ -143,6 +143,7 @@ test('cancela também durante o download do motor', async ({ page }) => {
   const site = await serve({ before: (path) => (path.endsWith('.wasm') ? held : null) })
   try {
     await page.goto(site.url)
+    await pick(page)
     await choose(page, 'P1')
     await calculate(page)
     await cancel(page).click()
@@ -281,6 +282,7 @@ test('quando uma linha auxiliar não carrega, tenta de novo e usa o modo de uma 
   })
   try {
     await page.goto(site.url)
+    await pick(page)
     await choose(page, 'S1')
     await calculate(page)
     await expect(page.locator('#stage')).toContainText('Tentativa 2', { timeout: 30_000 })
@@ -476,6 +478,7 @@ test('na segunda visita, o motor vem do cache do navegador', async ({
       asked.length = 0
       const page = await context.newPage()
       await page.goto(site.url)
+      await pick(page)
       await choose(page, 'P1')
       await calculate(page)
       await read(page)

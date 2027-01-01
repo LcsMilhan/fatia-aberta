@@ -19,6 +19,10 @@ for (const { id, name, at, support } of [control, ...trials])
       triangulos: String(measured[id].faces),
       posicao: 'salva',
       malha: expect.stringMatching(/^[0-9a-f]{12}$/),
+      impressora: 'Bambu Lab A1',
+      bico: '0.4',
+      material: 'PLA',
+      camada: '0.2',
     })
     expect(await detail(page, 'Modo')).toBe(
       browserName === 'webkit' ? 'uma linha' : 'várias linhas',

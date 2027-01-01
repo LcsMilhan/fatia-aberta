@@ -2,7 +2,7 @@
 
 Estima o tempo de impressão e o peso de filamento de um STL, direto no navegador. Gratuita, sem conta e de código aberto.
 
-**Primeira versão.** Atende a 14 impressoras da Bambu Lab, Creality, Elegoo e Anycubic, com bico de 0,4 mm, PLA e camada de 0,20 mm. Em teste em <https://fatia-aberta.pages.dev>. Também roda no seu computador, como explicado abaixo.
+**Primeira versão.** Atende a 14 impressoras da Bambu Lab, Creality, Elegoo e Anycubic, com bico de 0,4 mm, PLA e camada de 0,20 mm, e a qualquer outra impressora FDM por um perfil que você preenche. Em teste em <https://fatia-aberta.pages.dev>. Também roda no seu computador, como explicado abaixo.
 
 ## O que ela faz
 
@@ -11,6 +11,16 @@ Estima o tempo de impressão e o peso de filamento de um STL, direto no navegado
 3. Distribui as cópias no centro da mesa, com ou sem suporte, e desenha a mesa. A câmera só muda o desenho.
 4. Calcula no próprio aparelho, com progresso, botão de cancelar e limite de 60 segundos. O modelo não é enviado a nenhum servidor.
 5. Mostra tempo, peso e avisos, com um [texto curto](docs/formato.md) para copiar, que identifica a peça calculada. Um cálculo idêntico não é refeito na mesma visita.
+
+## Impressora fora da lista
+
+Escolha **Minha impressora não aparece** e crie um perfil, do zero ou copiando uma impressora parecida. São três passos: máquina e volume, bico e filamento, e processo. Cada campo diz a unidade e onde achar o valor no OrcaSlicer ou no Bambu Studio.
+
+- O perfil pela metade fica guardado, mas só calcula depois de completo, conferido e aceito pelo motor num cubo de 20 mm.
+- Aceito não quer dizer certo: ele aparece como **não validado em oficina** na lista e no resultado, e o texto só sai depois de você conferir o resultado.
+- Cada mudança cria outra versão, que passa pela conferência e pelo teste de novo.
+- Os perfis ficam só no navegador. **Salvar cópia** e **Abrir cópia** os levam a outro aparelho.
+- A página não aceita nem executa G-code seu. A rotina de início de um perfil do zero é só o retorno ao ponto zero, e o tempo não inclui o aquecimento.
 
 ## O que ela não faz
 
@@ -56,6 +66,7 @@ O `pnpm check` confere o estilo, os tipos e as regras, monta o site e roda os 12
 | `site/_headers` | Cabeçalhos da hospedagem |
 | `arte/` | Originais do símbolo e da imagem de compartilhar. As versões do site saem de `tools/art.mjs` |
 | `site/profile.js`, `perfis/` | Lista de impressoras e o perfil de cada uma. `tools/profiles.mjs` gera a pasta a partir do pacote de perfis do motor |
+| `site/custom.js`, `own.js` | Regras e tela do perfil que o usuário monta |
 | `engine/engine.json` | Versão do motor, endereço e SHA-256 |
 | `tools/` | Baixa o motor, monta `dist/` e serve no computador |
 | `docs/` | [Formato do texto](docs/formato.md), [precisão](docs/precisao.md), [hospedagem](docs/hospedagem.md) e [arte](docs/arte.md) |
