@@ -75,7 +75,7 @@ export function explain(error) {
     case -63:
     case -64:
     case -101:
-      return 'As cópias ficaram perto demais umas das outras. Tente com menos cópias.'
+      return 'As cópias, ou os suportes delas, ficaram perto demais umas das outras. Tente com menos cópias.'
     default:
       return `O motor recusou o trabalho (código ${error.code}): ${error.message}`
   }

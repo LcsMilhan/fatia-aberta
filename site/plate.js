@@ -5,6 +5,11 @@ import { MAX_TRIANGLES } from './stl.js'
 export const BED = { x: 256, y: 256, z: 256 }
 /** Espaço entre as cópias, em mm. O menor só entra quando elas não cabem com o maior. */
 const GAPS = [10, 5]
+/**
+ * O suporte se espalha para fora da peça. A 10 mm, o motor recusou 2 de 10 peças medidas porque os
+ * suportes se cruzavam, e a 15 mm, nenhuma.
+ */
+const SUPPORT_GAPS = [20, ...GAPS]
 
 const along = (/** @type {number} */ n, /** @type {number} */ size, /** @type {number} */ gap) =>
   n * size + (n - 1) * gap
@@ -26,10 +31,10 @@ export function maxCopies([x, y], triangles) {
 
 /**
  * O centro de cada cópia a partir do centro da mesa, no arranjo mais compacto, ou null se não cabem.
- * @param {number[]} size @param {number} copies @returns {[number, number][] | null}
+ * @param {number[]} size @param {number} copies @param {boolean} [support] @returns {[number, number][] | null}
  */
-export function arrange([x, y], copies) {
-  for (const gap of GAPS) {
+export function arrange([x, y], copies, support = false) {
+  for (const gap of support ? SUPPORT_GAPS : GAPS) {
     let best = null
     for (let columns = 1; columns <= copies; columns++) {
       const rows = Math.ceil(copies / columns)

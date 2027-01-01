@@ -49,3 +49,15 @@ test('a peça vai ao centro e encosta na mesa', () => {
   )
   assert.deepEqual([...cube], [123, 118, 0, 133, 138, 10])
 })
+test('com suporte, as cópias ficam a 20 mm enquanto cabem, e mais perto quando a mesa enche', () => {
+  const size = [60, 16, 15]
+  const between = (/** @type {number} */ copies) => {
+    const ys = [...new Set((arrange(size, copies, true) ?? []).map(([, y]) => y))]
+    return ys[1] - ys[0] - size[1]
+  }
+  assert.equal(between(2), 20)
+  assert.equal(between(21), 20)
+  assert.equal(between(22), 10)
+  assert.equal(between(maxCopies(size, 12)), 5)
+  assert.equal(arrange(size, maxCopies(size, 12) + 1, true), null)
+})

@@ -68,7 +68,7 @@ function checkCopies() {
   const wanted = Number(copies.value)
   $('copies-hint').textContent = `Cabem até ${number(most)}, com pelo menos 5 mm entre elas.`
   const valid = Number.isInteger(wanted) && wanted >= 1 && wanted <= most
-  const centers = valid ? arrange(model.size, wanted) : null
+  const centers = valid ? arrange(model.size, wanted, support.checked) : null
   say('copies-error', centers ? undefined : `Use um número inteiro de 1 a ${number(most)}.`)
   copies.setAttribute('aria-invalid', String(!centers))
   return centers
